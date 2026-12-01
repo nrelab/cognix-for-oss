@@ -1,0 +1,16 @@
+# Syntax follows CODEOWNERS conventions: later rules take precedence.
+# NOTE: This file is advisory only — GitHub does not enforce it.
+
+# --- Workflow and automation ---
+/.agents/skills/ @captainsafia
+/.github/workflows/ @captainsafia
+/.github/issue-triage/ @captainsafia
+/api/ @captainsafia
+/core/ @captainsafia
+/requirements.txt @captainsafia
+/vercel.json @captainsafia
+
+# --- Documentation and plans ---
+/README.md @captainsafia
+/CONTRIBUTING.md @captainsafia
+/specs/ @captainsafia
