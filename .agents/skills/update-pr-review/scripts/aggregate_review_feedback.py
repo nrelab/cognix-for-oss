@@ -14,8 +14,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 
-DEFAULT_REPO = "warpdotdev/oz-for-oss"
-DEFAULT_AGENT_LOGINS = ("warp-dev-github-integration[bot]",)
+DEFAULT_REPO = "nrelab/cognix-for-oss"
+DEFAULT_AGENT_LOGINS = ("cognix-dev-github-integration[bot]",)
 SEVERITY_RE = re.compile(r"^\s*(?:[^\[]+\s+)?\[(CRITICAL|IMPORTANT|SUGGESTION|NIT)\]")
 
 PR_FILES_QUERY = """
@@ -123,7 +123,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--repo",
-        help="GitHub repository in owner/name form. Defaults to the current git remote, then warpdotdev/oz-for-oss.",
+        help="GitHub repository in owner/name form. Defaults to the current git remote, then nrelab/cognix-for-oss.",
     )
     parser.add_argument(
         "--pr",
@@ -142,7 +142,7 @@ def parse_args() -> argparse.Namespace:
         action="append",
         help=(
             "GitHub login used by the coding agent whose comments should be analyzed. "
-            "May be supplied more than once. Defaults to warp-dev-github-integration[bot]."
+            "May be supplied more than once. Defaults to cognix-dev-github-integration[bot]."
         ),
     )
     parser.add_argument(

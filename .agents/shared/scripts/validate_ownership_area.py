@@ -2,7 +2,7 @@
 """Validate review.json ``recommended_area`` against the ownership-areas list.
 
 This script is packaged with the review-pr skill and must work when the skill
-is copied into a consuming repository without the full oz-for-oss source tree.
+is copied into a consuming repository without the full cognix-for-oss source tree.
 Keep it self-contained: do not import helpers from the repository package.
 """
 

@@ -2,11 +2,11 @@
 
 The handlers wire together:
 
-- The artifact loader (``oz.artifacts.load_*_artifact``).
+- The artifact loader (``cognix.artifacts.load_*_artifact``).
 - The result applier (``workflows.<workflow>.apply_*_result``).
 - The failure handler (``WorkflowProgressComment.report_error``).
 
-The tests stub the ``workflows.*`` and ``oz.*`` modules so the
+The tests stub the ``workflows.*`` and ``cognix.*`` modules so the
 assertions stay focused on handler wiring (passing the right run state
 into apply, calling the right artifact loader, etc).
 """
@@ -33,8 +33,8 @@ def _ensure_module(name: str) -> ModuleType:
         if sub not in sys.modules:
             sys.modules[sub] = ModuleType(sub)
     module = ModuleType(name)
-    if name == "oz":
-        module.__path__ = [str(Path(__file__).resolve().parent.parent / "oz")]  # type: ignore[attr-defined]
+    if name == "cognix":
+        module.__path__ = [str(Path(__file__).resolve().parent.parent / "cognix")]  # type: ignore[attr-defined]
     sys.modules[name] = module
     return module
 
@@ -52,11 +52,11 @@ class _HandlerTestBase(unittest.TestCase):
             "workflows.triage_new_issues",
             "workflows.create_spec_from_issue",
             "workflows.create_implementation_from_issue",
-            "oz",
-            "oz.agent_workflow",
-            "oz.artifacts",
-            "oz.helpers",
-            "oz.verification",
+            "cognix",
+            "cognix.agent_workflow",
+            "cognix.artifacts",
+            "cognix.helpers",
+            "cognix.verification",
         ]
         self._original_modules = {
             key: sys.modules.get(key) for key in self._module_keys
@@ -84,13 +84,13 @@ class _HandlerTestBase(unittest.TestCase):
         triage.apply_triage_result_for_dispatch = MagicMock()  # type: ignore[attr-defined]
         create_spec.apply_create_spec_result = MagicMock()  # type: ignore[attr-defined]
         create_implementation.apply_create_implementation_result = MagicMock()  # type: ignore[attr-defined]
-        oz = _ensure_module("oz")
-        artifacts = _ensure_module("oz.artifacts")
-        helpers = _ensure_module("oz.helpers")
-        verification = _ensure_module("oz.verification")
-        oz.artifacts = artifacts  # type: ignore[attr-defined]
-        oz.helpers = helpers  # type: ignore[attr-defined]
-        oz.verification = verification  # type: ignore[attr-defined]
+        cognix = _ensure_module("cognix")
+        artifacts = _ensure_module("cognix.artifacts")
+        helpers = _ensure_module("cognix.helpers")
+        verification = _ensure_module("cognix.verification")
+        cognix.artifacts = artifacts  # type: ignore[attr-defined]
+        cognix.helpers = helpers  # type: ignore[attr-defined]
+        cognix.verification = verification  # type: ignore[attr-defined]
         artifacts.load_review_artifact = MagicMock(return_value={"summary": "ok"})  # type: ignore[attr-defined]
         artifacts.load_run_artifact = MagicMock(return_value={"overall_status": "passed"})  # type: ignore[attr-defined]
         artifacts.load_triage_artifact = MagicMock(return_value={"summary": "triage ok", "labels": []})  # type: ignore[attr-defined]
@@ -237,11 +237,11 @@ class ReviewHandlersTest(_HandlerTestBase):
                 "progress_comment_id": 8888,
             },
         )
-        run = MagicMock(state="RUNNING", session_link="https://app.warp.dev/run/abc", run_id="oz-run-123")
+        run = MagicMock(state="RUNNING", session_link="https://app.cognix.dev/run/abc", run_id="cognix-run-123")
         handlers.non_terminal_handler(state=state, run=run)
         self.assertEqual(self.progress_instances[-1].comment_id, 8888)
         self.assertEqual(self.progress_instances[-1].run_id, "run-1")
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.record_run_session_link.assert_called_once_with(  # type: ignore[attr-defined]
             self.progress_instances[-1], run
         )
@@ -306,7 +306,7 @@ class VerifyHandlersTest(_HandlerTestBase):
         handlers = build_verify_handlers(_factory(github_client))
 
         handlers.artifact_loader("run-1")
-        from oz.artifacts import (  # type: ignore[import-not-found]
+        from cognix.artifacts import (  # type: ignore[import-not-found]
             load_run_artifact,
         )
 
@@ -326,7 +326,7 @@ class VerifyHandlersTest(_HandlerTestBase):
             state="SUCCEEDED",
             artifacts=[SimpleNamespace(artifact_type="FILE")],
         )
-        verification = sys.modules["oz.verification"]
+        verification = sys.modules["cognix.verification"]
         verification.list_downloadable_verification_artifacts.return_value = [  # type: ignore[attr-defined]
             {"title": "screenshot.png", "download_url": "https://example.test/a.png"}
         ]
@@ -414,11 +414,11 @@ class TriageHandlersTest(_HandlerTestBase):
         handlers = build_triage_handlers(_factory(github_client))
         run = MagicMock(
             state="RUNNING",
-            session_link="https://app.warp.dev/run/abc",
-            run_id="oz-run-321",
+            session_link="https://app.cognix.dev/run/abc",
+            run_id="cognix-run-321",
         )
         handlers.non_terminal_handler(state=self._state(), run=run)
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.record_run_session_link.assert_called_once_with(  # type: ignore[attr-defined]
             self.progress_instances[-1], run
         )

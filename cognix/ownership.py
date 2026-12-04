@@ -1,4 +1,4 @@
-"""Load and parse ownership-area definitions from ``warpdotdev/warp-ownership``.
+"""Load and parse ownership-area definitions from ``nrelab/cognix-ownership``.
 
 The repo contains one markdown file per team under ``ownership-areas/``. Each
 file is a series of ``### Area`` headings followed by ``- **Owners**:`` and
@@ -6,7 +6,7 @@ file is a series of ``### Area`` headings followed by ``- **Owners**:`` and
 free-form description of what behavior the area covers.
 
 This module mirrors the shape of the STAKEHOLDERS helpers in
-:mod:`oz.triage` so the Vercel control plane can pull the area definitions
+:mod:`cognix.triage` so the Vercel control plane can pull the area definitions
 via the GitHub App installation token already minted by
 :func:`core.github_app.fetch_installation_token`, render them into the PR
 review prompt, and deterministically map the agent's chosen area back to a
@@ -26,17 +26,17 @@ from .triage import decode_repo_text_file
 
 logger = logging.getLogger(__name__)
 
-# Directory inside ``warpdotdev/warp-ownership`` that holds the per-team
+# Directory inside ``nrelab/cognix-ownership`` that holds the per-team
 # markdown files. Mirrors the layout established by the repo's README.
 OWNERSHIP_AREAS_DIR = "ownership-areas"
 
 # Repo slug the control plane reads ownership areas from. Hardcoded
-# because this integration is intentionally scoped to the warpdotdev
+# because this integration is intentionally scoped to the nrelab
 # org's ownership repo; consumers in other orgs fall back to STAKEHOLDERS
 # when the org-wide install doesn't grant access.
-OWNERSHIP_REPO = "warpdotdev/warp-ownership"
+OWNERSHIP_REPO = "nrelab/cognix-ownership"
 
-# TODO(vkodithala): Consider moving ownership-area definitions to a structured JSON or YAML format in warpdotdev/warp-ownership instead of parsing markdown bullets; current parsing follows feedback-triage-bot precedent but is a bit awkward.
+# TODO(vkodithala): Consider moving ownership-area definitions to a structured JSON or YAML format in nrelab/cognix-ownership instead of parsing markdown bullets; current parsing follows feedback-triage-bot precedent but is a bit awkward.
 # Pattern for the area heading. ``###`` followed by the area name.
 _AREA_HEADING_RE = re.compile(r"^###\s+(?P<name>.+?)\s*$")
 # Pattern for the owners bullet. Matches the start of a markdown list item
@@ -53,7 +53,7 @@ _MATCHES_BULLET_RE = re.compile(
 )
 # Owner handles appear as ``@login`` optionally followed by an email in
 # ``<...>``. Any ``<...>`` segment is stripped before handle extraction so
-# email domains like ``<name@warp.dev>`` do not contribute a bogus ``warp``
+# email domains like ``<name@cognix.dev>`` do not contribute a bogus ``cognix``
 # owner.
 _ANGLE_SEGMENT_RE = re.compile(r"<[^>]*>")
 _OWNER_HANDLE_RE = re.compile(r"@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)")
@@ -151,9 +151,9 @@ def load_ownership_areas_from_repo(repo_handle: Any) -> list[OwnershipArea]:
     """Load every ``ownership-areas/*.md`` file in *repo_handle*.
 
     Lists the contents of the ``ownership-areas/`` directory, decodes
-    each ``.md`` file via :func:`oz.triage.decode_repo_text_file`, and
+    each ``.md`` file via :func:`cognix.triage.decode_repo_text_file`, and
     concatenates the parsed area lists. Mirrors the fail-open posture of
-    :func:`oz.triage.load_stakeholders_from_repo`: any GitHub API error
+    :func:`cognix.triage.load_stakeholders_from_repo`: any GitHub API error
     or unexpected payload returns an empty list so non-member PR
     reviewer selection degrades to the STAKEHOLDERS fallback rather
     than aborting the dispatch.

@@ -1,7 +1,7 @@
 """Synchronous handler for the ``announce-ready-issue`` webhook flow.
 
 The webhook routes ``issues.labeled`` deliveries to this handler when the
-applied label is ``ready-to-spec`` / ``ready-to-implement`` AND ``oz-agent``
+applied label is ``ready-to-spec`` / ``ready-to-implement`` AND ``cognix-agent``
 is NOT among the issue's assignees. In that case the maintainer has merely
 opened the issue up for community contribution (rather than enlisting the
 bot to do the work), so the webhook posts a one-shot announcement comment
@@ -10,7 +10,7 @@ on the issue letting contributors know:
 - that the issue is open for the matching kind of contribution
   (a code-change PR for ``ready-to-implement``; a product/tech spec PR for
   ``ready-to-spec``), and
-- that anyone can tag ``@oz-agent`` in a comment on the issue to have
+- that anyone can tag ``@cognix-agent`` in a comment on the issue to have
   the bot pick up the work automatically.
 
 The handler also assigns the issue to whoever applied the label
@@ -22,7 +22,7 @@ comment below.
 
 The handler is fully synchronous — there is no cloud agent to dispatch —
 and runs inline inside the Vercel webhook function. Idempotency is
-enforced via a workflow-scoped ``oz-agent-metadata`` marker so retried
+enforced via a workflow-scoped ``cognix-agent-metadata`` marker so retried
 webhook deliveries do not double-post the announcement.
 
 This module owns the webhook-era replacement for the deleted
@@ -39,7 +39,7 @@ from github.GithubException import GithubException
 from github.Repository import Repository
 from requests.exceptions import RequestException
 
-from oz.helpers import (
+from cognix.helpers import (
     _workflow_metadata_prefix,
     comment_metadata,
     get_login,
@@ -51,7 +51,7 @@ logger = logging.getLogger(__name__)
 WORKFLOW_NAME = "announce-ready-issue"
 READY_TO_SPEC_LABEL = "ready-to-spec"
 READY_TO_IMPLEMENT_LABEL = "ready-to-implement"
-OZ_AGENT_LOGIN = "oz-agent"
+COGNIX_AGENT_LOGIN = "cognix-agent"
 
 _SUPPORTED_LABELS = {READY_TO_SPEC_LABEL, READY_TO_IMPLEMENT_LABEL}
 
@@ -62,7 +62,7 @@ def _build_announcement_body(label_name: str) -> str:
     The wording differs between the two labels because the kind of
     contribution that's invited is different (code change vs. spec
     proposal). Both bodies invite contributors to submit a PR directly
-    AND tell users they can tag ``@oz-agent`` to have the bot
+    AND tell users they can tag ``@cognix-agent`` to have the bot
     pick up the work automatically.
     """
     if label_name == READY_TO_IMPLEMENT_LABEL:
@@ -70,7 +70,7 @@ def _build_announcement_body(label_name: str) -> str:
             "This issue has been labeled `ready-to-implement` and is open "
             "for contributions involving code changes. If you'd like to "
             "tackle it, feel free to open a pull request against this "
-            "issue. You can also comment `@oz-agent` on this "
+            "issue. You can also comment `@cognix-agent` on this "
             "issue to have the bot draft an implementation PR "
             "automatically."
         )
@@ -80,7 +80,7 @@ def _build_announcement_body(label_name: str) -> str:
         "contributions in the form of a product or technical spec. "
         "If you'd like to draft one, feel free to open a pull request "
         "with the spec under `specs/`. You can also comment "
-        "`@oz-agent` on this issue to have the bot draft the spec "
+        "`@cognix-agent` on this issue to have the bot draft the spec "
         "automatically."
     )
 
@@ -169,7 +169,7 @@ def apply_announce_ready_issue_sync(
 
     - ``{"action": "skipped", "reason": ...}`` when the payload is
       malformed (missing issue / repository / label) or the labeled
-      issue carries an ``oz-agent`` assignee (the routing layer
+      issue carries an ``cognix-agent`` assignee (the routing layer
       already prefers the spec/implementation flow in that case but
       we re-validate here to keep the sync helper safe in isolation).
     - ``{"action": "announced", ...}`` when a fresh announcement was
@@ -213,10 +213,10 @@ def apply_announce_ready_issue_sync(
         for assignee in (issue_payload.get("assignees") or [])
         if isinstance(assignee, dict)
     }
-    if OZ_AGENT_LOGIN in assignee_logins:
+    if COGNIX_AGENT_LOGIN in assignee_logins:
         return {
             "action": "skipped",
-            "reason": "oz-agent is already assigned; spec/implementation flow handles it",
+            "reason": "cognix-agent is already assigned; spec/implementation flow handles it",
             "issue_number": issue_number,
             "label": label_name,
         }
@@ -227,17 +227,17 @@ def apply_announce_ready_issue_sync(
     # rather than trusting the webhook payload's snapshot: a separate
     # ``issues.assigned`` delivery can land between GitHub generating
     # this payload and this handler running, so the payload can be
-    # stale by now. Abort the synchronous announce path if oz-agent
+    # stale by now. Abort the synchronous announce path if cognix-agent
     # has since been assigned (the spec/implementation flow now owns
     # this issue) and use the live set — not the payload snapshot —
     # to decide whether the issue is still unassigned.
     current_assignee_logins = {
         get_login(assignee) for assignee in (issue_handle.assignees or [])
     }
-    if OZ_AGENT_LOGIN in current_assignee_logins:
+    if COGNIX_AGENT_LOGIN in current_assignee_logins:
         return {
             "action": "skipped",
-            "reason": "oz-agent is already assigned; spec/implementation flow handles it",
+            "reason": "cognix-agent is already assigned; spec/implementation flow handles it",
             "issue_number": issue_number,
             "label": label_name,
         }
@@ -297,7 +297,7 @@ def apply_announce_ready_issue_sync(
 
 
 __all__ = [
-    "OZ_AGENT_LOGIN",
+    "COGNIX_AGENT_LOGIN",
     "READY_TO_IMPLEMENT_LABEL",
     "READY_TO_SPEC_LABEL",
     "WORKFLOW_NAME",

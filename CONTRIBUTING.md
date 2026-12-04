@@ -2,14 +2,14 @@
 
 ## How this repo decides when changes are accepted
 
-The issue is where product alignment happens. Anyone can file one, and anyone can join the discussion. Once the problem is clear enough, the Warp team decides whether the next step is speccing or implementation.
+The issue is where product alignment happens. Anyone can file one, and anyone can join the discussion. Once the problem is clear enough, the Cognix team decides whether the next step is speccing or implementation.
 
 That decision is expressed with issue labels:
 
 - `ready-to-spec` means we agree on the problem but still want product and technical due diligence before code starts.
 - `ready-to-implement` means the product shape and technical approach are already in good enough shape that someone can start writing code.
 
-Those labels are the repo's way of saying when a change is open for contribution. They are not Oz-specific, and they do not mean only one person can work on something. They just tell contributors whether we are accepting a spec first or whether we are ready for code.
+Those labels are the repo's way of saying when a change is open for contribution. They are not Cognix-specific, and they do not mean only one person can work on something. They just tell contributors whether we are accepting a spec first or whether we are ready for code.
 
 Other labels, such as automated triage labels for area or reproducibility, are informational only. They do not change whether an issue is ready for speccing or implementation.
 
@@ -20,11 +20,11 @@ Spec-only PRs (markdown-only changes) are accepted when they are tied to an issu
 In practice, that means:
 
 - use the issue for product discussion first so a shared baseline is clear
-- wait until the Warp team marks the issue `ready-to-spec`
+- wait until the Cognix team marks the issue `ready-to-spec`
 - open a PR with the product spec and tech spec once the issue is in that state
 - use the PR as the place for product and technical discussion and iteration
 
-For larger changes, the specs live in the PR and become the home for the back-and-forth. Once they are in good shape, the Warp team can approve them and the work can move into implementation.
+For larger changes, the specs live in the PR and become the home for the back-and-forth. Once they are in good shape, the Cognix team can approve them and the work can move into implementation.
 
 ## When to open a code PR
 
@@ -33,7 +33,7 @@ Code changes are accepted when they are tied to an issue that is marked `ready-t
 In practice, that means:
 
 - use the issue to get the product discussion into a stable place
-- wait until the Warp team marks the issue `ready-to-implement`
+- wait until the Cognix team marks the issue `ready-to-implement`
 - open a PR with the implementation once the issue is in that state
 
 When a spec PR exists for the issue, the spec must be `plan-approved` before implementation starts, and the implementation PR should branch off the spec PR's head branch so it builds on the approved spec.
@@ -44,17 +44,17 @@ For smaller changes, we can go straight from issue to code. For larger changes, 
 
 `plan-approved` is the label an internal reviewer applies to a spec PR once the product and technical approach are accepted. Applying it automatically removes `ready-to-spec` and adds `ready-to-implement` on the linked issue, so the issue advances from speccing to implementation without manual relabeling.
 
-### Maintainer-driven Oz triggers
+### Maintainer-driven Cognix triggers
 
-Once `oz-agent` is assigned to an issue, applying `ready-to-spec` or `ready-to-implement` makes Oz draft the matching spec or implementation PR. Without an `oz-agent` assignee, those same labels post a one-shot community-contribution announcement instead. An `@oz-agent` mention on an issue is the equivalent contributor-driven trigger.
+Once `cognix-agent` is assigned to an issue, applying `ready-to-spec` or `ready-to-implement` makes Cognix draft the matching spec or implementation PR. Without an `cognix-agent` assignee, those same labels post a one-shot community-contribution announcement instead. An `@cognix-agent` mention on an issue is the equivalent contributor-driven trigger.
 
 ## Who decides readiness
 
-Only the Warp team applies the `ready-to-spec` and `ready-to-implement` labels. Contributors cannot set or request them directly and should not treat discussion alone as approval to start a spec or code change while those labels are missing. File issues, comment on issues and PRs, and open PRs freely — but wait for one of those labels before opening a spec or code PR against an issue.
+Only the Cognix team applies the `ready-to-spec` and `ready-to-implement` labels. Contributors cannot set or request them directly and should not treat discussion alone as approval to start a spec or code change while those labels are missing. File issues, comment on issues and PRs, and open PRs freely — but wait for one of those labels before opening a spec or code PR against an issue.
 
 ## A note on parallel work
 
-Marking an issue as ready is not meant to lock it. It just means the repo is open for that next chunk of work. Someone can take a swing at it with Oz, another coding agent, or by hand. If multiple people explore the same issue, that is still normal open source behavior and we will select the best implementation through normal review.
+Marking an issue as ready is not meant to lock it. It just means the repo is open for that next chunk of work. Someone can take a swing at it with Cognix, another coding agent, or by hand. If multiple people explore the same issue, that is still normal open source behavior and we will select the best implementation through normal review.
 
 ## Local development
 
@@ -75,7 +75,7 @@ python -m pip install 'pytest>=8,<9' 'pytest-subtests>=0.13,<1'
 ### Run the test suite
 
 ```sh
-python -m pytest tests
+
 ```
 
 `run-tests.yml` runs this suite on every pull request.
@@ -86,11 +86,11 @@ python -m pytest tests
 vercel dev
 ```
 
-`vercel dev` boots the same Python entrypoints (`api/webhook.py`, `api/cron.py`) behind a local HTTP server. To replay a synthetic GitHub webhook delivery, sign the payload with the same `OZ_GITHUB_WEBHOOK_SECRET` Vercel uses and POST it at `/api/webhook`:
+`vercel dev` boots the same Python entrypoints (`api/webhook.py`, `api/cron.py`) behind a local HTTP server. To replay a synthetic GitHub webhook delivery, sign the payload with the same `COGNIX_GITHUB_WEBHOOK_SECRET` Vercel uses and POST it at `/api/webhook`:
 
 ```sh
 BODY='{"action":"opened","pull_request":{"number":42,"state":"open","draft":false,"user":{"login":"alice","type":"User"}},"repository":{"full_name":"acme/widgets"},"installation":{"id":1234}}'
-SECRET="$OZ_GITHUB_WEBHOOK_SECRET"
+SECRET="$COGNIX_GITHUB_WEBHOOK_SECRET"
 SIGNATURE="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $2}')"
 curl -sS -X POST http://localhost:3000/api/webhook   -H "Content-Type: application/json"   -H "X-GitHub-Event: pull_request"   -H "X-Hub-Signature-256: $SIGNATURE"   --data "$BODY"
 ```

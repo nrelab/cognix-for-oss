@@ -1,7 +1,7 @@
 """Cloud-mode helpers for the ``create-spec-from-issue`` workflow.
 
 The Vercel webhook handler calls :func:`gather_create_spec_context`
-synchronously when an ``@oz-agent`` mention lands on a ``ready-to-spec``
+synchronously when an ``@cognix-agent`` mention lands on a ``ready-to-spec``
 issue, dispatches the cloud agent with
 :func:`build_create_spec_prompt_for_dispatch`, and stashes the resulting
 :class:`CreateSpecContext` on ``RunState.payload_subset``. The cron
@@ -23,8 +23,8 @@ from typing import Any, Mapping, TypedDict
 
 from github.Repository import Repository
 
-from oz.artifacts import load_pr_metadata_artifact
-from oz.helpers import (
+from cognix.artifacts import load_pr_metadata_artifact
+from cognix.helpers import (
     branch_updated_since,
     build_next_steps_section,
     build_spec_preview_section,
@@ -37,8 +37,8 @@ from oz.helpers import (
     triggering_comment_prompt_text,
     WorkflowProgressComment,
 )
-from oz.oz_client import skill_display_name, skill_file_path, skill_spec
-from oz.attachments import text_attachment
+from cognix.cognix_client import skill_display_name, skill_file_path, skill_spec
+from cognix.attachments import text_attachment
 from .attachments import (
     Attachment,
     payload_without_fields,
@@ -50,7 +50,7 @@ WRITE_PRODUCT_SPEC_SKILL = "write-product-spec"
 WRITE_TECH_SPEC_SKILL = "write-tech-spec"
 CREATE_PRODUCT_SPEC_SKILL = "create-product-spec"
 CREATE_TECH_SPEC_SKILL = "create-tech-spec"
-OZ_AGENT_METADATA_PREFIX = "<!-- oz-agent-metadata:"
+COGNIX_AGENT_METADATA_PREFIX = "<!-- cognix-agent-metadata:"
 _ISSUE_BODY_ATTACHMENT = "issue_body.md"
 _ISSUE_COMMENTS_ATTACHMENT = "issue_comments.md"
 _TRIGGERING_COMMENT_ATTACHMENT = "triggering_comment.md"
@@ -68,7 +68,7 @@ _CLOSING_ISSUE_PATTERN_TEMPLATE = (
 
 
 def _spec_branch_name(issue_number: int) -> str:
-    return f"oz-agent/spec-issue-{issue_number}"
+    return f"cognix-agent/spec-issue-{issue_number}"
 
 
 def ensure_spec_pr_issue_reference(pr_body: str, issue_number: int) -> str:
@@ -160,13 +160,13 @@ def build_create_spec_prompt(
         Workflow Requirements:
         - Start from the repository default branch `{default_branch}`.
         - Use the shared spec-first skill `{spec_driven_implementation_skill_name}` as the base workflow for this run.
-        - First, read the shared product-spec skill `{write_product_spec_skill_name}`, then read the Oz wrapper skill `{create_product_spec_skill_path}`, and create a product spec at `specs/GH{issue_number}/product.md`.
-        - Then, read the shared tech-spec skill `{write_tech_spec_skill_name}`, then read the Oz wrapper skill `{create_tech_spec_skill_path}`, and create a tech spec at `specs/GH{issue_number}/tech.md`.
+        - First, read the shared product-spec skill `{write_product_spec_skill_name}`, then read the Cognix wrapper skill `{create_product_spec_skill_path}`, and create a product spec at `specs/GH{issue_number}/product.md`.
+        - Then, read the shared tech-spec skill `{write_tech_spec_skill_name}`, then read the Cognix wrapper skill `{create_tech_spec_skill_path}`, and create a tech spec at `specs/GH{issue_number}/tech.md`.
         - If you produce spec changes, write `pr-metadata.json` at the repository root containing a JSON object with these required fields:
           - `branch_name`: the branch you pushed to (use `{branch_name}` exactly).
           - `pr_title`: a conventional-commit-style PR title for the spec changes (e.g. `spec: {issue_title}`).
           - `pr_summary`: the full markdown PR body. It must include a non-closing reference to the related issue, such as `Related issue: #{issue_number}`. Do not use closing keywords like `Closes` or `Fixes` in a spec-only PR summary.
-        - After writing `pr-metadata.json`, upload it as an Oz run artifact via `oz artifact upload pr-metadata.json` (or `oz-preview artifact upload pr-metadata.json` if the `oz` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
+        - After writing `pr-metadata.json`, upload it as an Cognix run artifact via `cognix artifact upload pr-metadata.json` (or `cognix-preview artifact upload pr-metadata.json` if the `cognix` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
         - If you produce spec changes, commit only the spec changes to branch `{branch_name}` and push that branch to origin.
         - After pushing, stop. Do not open or update the pull request yourself, and do not invoke `gh pr create`, `gh pr edit`, or equivalent commands.
         - The outer workflow owns pull-request creation or refresh for this branch after your push and `pr-metadata.json` file handoff.
@@ -270,15 +270,15 @@ def gather_create_spec_context(
         for assignee in (issue_data.assignees or [])
         if (login := get_login(assignee))
     ]
-    # Only call ``add_to_assignees`` when oz-agent is not already
+    # Only call ``add_to_assignees`` when cognix-agent is not already
     # assigned. The POST is otherwise a no-op that still consumes
     # API quota on every dispatch.
     current_assignees = {
         get_login(assignee) for assignee in (issue_data.assignees or [])
     }
-    if "oz-agent" not in current_assignees:
+    if "cognix-agent" not in current_assignees:
         try:
-            issue_data.add_to_assignees("oz-agent")
+            issue_data.add_to_assignees("cognix-agent")
         except Exception:
             # Adding the assignee is best-effort — a 403 on a private
             # fork or a flaky API call should not abort the dispatch.
@@ -293,7 +293,7 @@ def gather_create_spec_context(
     comments = list(issue_data.get_comments())
     comments_text = format_issue_comments_for_prompt(
         comments,
-        metadata_prefix=OZ_AGENT_METADATA_PREFIX,
+        metadata_prefix=COGNIX_AGENT_METADATA_PREFIX,
         exclude_comment_id=triggering_comment_id or None,
     )
 

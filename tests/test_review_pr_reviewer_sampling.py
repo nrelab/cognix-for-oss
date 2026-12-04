@@ -29,8 +29,8 @@ from workflows.review_pr import (  # type: ignore[import-not-found]
     review_payload_subset,
     RETRIGGER_HINT,
 )
-from oz.helpers import POWERED_BY_SUFFIX
-from oz.ownership import OwnershipArea
+from cognix.helpers import POWERED_BY_SUFFIX
+from cognix.ownership import OwnershipArea
 
 
 STAKEHOLDERS = [
@@ -41,7 +41,7 @@ STAKEHOLDERS = [
 ]
 
 STAKEHOLDERS_WITH_TEAM = [
-    {"pattern": "/", "owners": ["warpdotdev/oss-maintainers"]},
+    {"pattern": "/", "owners": ["nrelab/oss-maintainers"]},
     {"pattern": "/docs/", "owners": ["docs-owner"]},
 ]
 
@@ -397,12 +397,12 @@ class OwnershipAreasPromptSectionTest(unittest.TestCase):
         )
 
     def test_bot_pr_reject_posts_comment_not_request_changes(self) -> None:
-        # The Oz bot's own PRs (is_non_member=False) must not advertise a
+        # The Cognix bot's own PRs (is_non_member=False) must not advertise a
         # blocking REQUEST_CHANGES outcome, matching apply_review_result.
         for ownership_areas_loaded in (True, False):
             with self.subTest(ownership_areas_loaded=ownership_areas_loaded):
                 prompt = _format_non_member_review_section(
-                    pr_author_login="oz-for-oss[bot]",
+                    pr_author_login="cognix-for-oss[bot]",
                     is_non_member=False,
                     ownership_areas_block="- Docs API\n  owners: @api-owner",
                     stakeholders_block="- /docs/ → @docs-owner",
@@ -525,7 +525,7 @@ class ApplyReviewResultVerdictTest(unittest.TestCase):
         review.state = state
         review.body = body
         review.id = 123
-        review.user.login = "oz-for-oss[bot]" if is_bot else "human-reviewer"
+        review.user.login = "cognix-for-oss[bot]" if is_bot else "human-reviewer"
         review.user.type = "Bot" if is_bot else "User"
         return review
 
@@ -721,7 +721,7 @@ class ApplyReviewResultVerdictTest(unittest.TestCase):
         self.assertEqual(pr.create_review.call_args.kwargs["event"], "COMMENT")
         pr.create_review_request.assert_not_called()
 
-    def test_approve_dismisses_previous_oz_request_changes_review(self) -> None:
+    def test_approve_dismisses_previous_cognix_request_changes_review(self) -> None:
         stale_review = self._make_review(
             state="CHANGES_REQUESTED",
             body=f"Needs work\n\n{RETRIGGER_HINT}\n\n{POWERED_BY_SUFFIX}",
@@ -768,7 +768,7 @@ class ApplyReviewResultVerdictTest(unittest.TestCase):
         human_review.dismiss.assert_not_called()
         dismissed_review.dismiss.assert_not_called()
 
-    def test_approve_without_feedback_still_dismisses_previous_oz_request_changes_review(self) -> None:
+    def test_approve_without_feedback_still_dismisses_previous_cognix_request_changes_review(self) -> None:
         stale_review = self._make_review(
             state="CHANGES_REQUESTED",
             body=f"Needs work\n\n{RETRIGGER_HINT}",
@@ -788,13 +788,13 @@ class ApplyReviewResultVerdictTest(unittest.TestCase):
         pr.create_review.assert_not_called()
         progress.complete.assert_called_once()
 
-    def test_approve_dismisses_legacy_oz_review_hint_request_changes_review(self) -> None:
-        # Reviews posted before the /oz-review -> /warp-agent-review rename
+    def test_approve_dismisses_legacy_cognix_review_hint_request_changes_review(self) -> None:
+        # Reviews posted before the /cognix-review -> /cognix-agent-review rename
         # carry this literal hint text. Spelled out verbatim (rather than via
         # _LEGACY_RETRIGGER_HINT) so this test still fails if that
         # compatibility branch is ever edited out from under it.
         legacy_hint = (
-            "Comment `/oz-review` on this pull request to retrigger a review "
+            "Comment `/cognix-review` on this pull request to retrigger a review "
             "(up to 3 times on the same pull request)."
         )
         stale_review = self._make_review(
@@ -906,11 +906,11 @@ class TeamSlugDetectionTest(unittest.TestCase):
         self.assertFalse(_is_team_slug("docs-owner"))
 
     def test_org_team_slug_is_team(self) -> None:
-        self.assertTrue(_is_team_slug("warpdotdev/oss-maintainers"))
+        self.assertTrue(_is_team_slug("nrelab/oss-maintainers"))
         self.assertTrue(_is_team_slug("acme/reviewers"))
 
     def test_team_slug_only_strips_org_prefix(self) -> None:
-        self.assertEqual(_team_slug_only("warpdotdev/oss-maintainers"), "oss-maintainers")
+        self.assertEqual(_team_slug_only("nrelab/oss-maintainers"), "oss-maintainers")
         self.assertEqual(_team_slug_only("acme/reviewers"), "reviewers")
 
     def test_team_slug_only_on_plain_login_returns_login(self) -> None:
@@ -924,12 +924,12 @@ class SplitReviewersTest(unittest.TestCase):
         self.assertEqual(teams, [])
 
     def test_all_teams(self) -> None:
-        users, teams = _split_reviewers(["warpdotdev/oss-maintainers"])
+        users, teams = _split_reviewers(["nrelab/oss-maintainers"])
         self.assertEqual(users, [])
         self.assertEqual(teams, ["oss-maintainers"])
 
     def test_mixed(self) -> None:
-        users, teams = _split_reviewers(["alice", "warpdotdev/reviewers"])
+        users, teams = _split_reviewers(["alice", "nrelab/reviewers"])
         self.assertEqual(users, ["alice"])
         self.assertEqual(teams, ["reviewers"])
 
@@ -1106,7 +1106,7 @@ class RequiresHumanReviewerEscalationTest(unittest.TestCase):
         github = MagicMock()
         github.get_pull.return_value = pr
         with patch.dict(
-            os.environ, {"GH_APP_SLUG": "oz-for-oss"}
+            os.environ, {"GH_APP_SLUG": "cognix-for-oss"}
         ), patch(
             "workflows.review_pr.resolve_issue_number_for_pr", return_value=None
         ), patch(
@@ -1153,8 +1153,8 @@ class RequiresHumanReviewerEscalationTest(unittest.TestCase):
 
     def test_bot_and_external_authors_request_reviewer_on_approve(self) -> None:
         cases = [
-            ("oz-spec", "oz-for-oss[bot]", "Bot", "NONE", ["specs/GH1/product.md"]),
-            ("oz-impl", "oz-for-oss[bot]", "Bot", "NONE", ["core/app.py"]),
+            ("cognix-spec", "cognix-for-oss[bot]", "Bot", "NONE", ["specs/GH1/product.md"]),
+            ("cognix-impl", "cognix-for-oss[bot]", "Bot", "NONE", ["core/app.py"]),
             ("external-spec", "contributor", "User", "CONTRIBUTOR", ["specs/GH1/product.md"]),
             ("external-impl", "contributor", "User", "CONTRIBUTOR", ["core/app.py"]),
         ]
@@ -1173,9 +1173,9 @@ class RequiresHumanReviewerEscalationTest(unittest.TestCase):
                 pr = self._apply_approve(context)
                 pr.create_review_request.assert_called_once()
 
-    def test_non_oz_bot_pr_does_not_require_human_reviewer(self) -> None:
+    def test_non_cognix_bot_pr_does_not_require_human_reviewer(self) -> None:
         # dependabot and other automation accounts keep their own
-        # reviewer-assignment conventions; only the configured Oz bot
+        # reviewer-assignment conventions; only the configured Cognix bot
         # escalates.
         context = self._gather(
             self._make_pr(
@@ -1206,10 +1206,10 @@ class RequiresHumanReviewerEscalationTest(unittest.TestCase):
                 pr = self._apply_approve(context)
                 pr.create_review_request.assert_not_called()
 
-    def test_oz_authored_reject_stays_comment_event(self) -> None:
+    def test_cognix_authored_reject_stays_comment_event(self) -> None:
         context = self._gather(
             self._make_pr(
-                login="oz-for-oss[bot]",
+                login="cognix-for-oss[bot]",
                 user_type="Bot",
                 association="NONE",
                 filenames=["core/app.py"],

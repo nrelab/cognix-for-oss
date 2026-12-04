@@ -11,7 +11,7 @@ import yaml
 from .workflow_paths import preferred_repo_roots
 
 
-CONFIG_RELATIVE_PATH = Path(".github/oz/config.yml")
+CONFIG_RELATIVE_PATH = Path(".github/cognix/config.yml")
 _GITHUB_HANDLE_PATTERN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 
 
@@ -134,7 +134,7 @@ def _parse_workflow_config_text(config_path: Path, text: str) -> dict[str, Any]:
     try:
         raw_data = yaml.safe_load(text)
     except yaml.YAMLError as exc:
-        raise _fail(config_path, "Invalid YAML in .github/oz/config.yml.") from exc
+        raise _fail(config_path, "Invalid YAML in .github/cognix/config.yml.") from exc
 
     if raw_data is None:
         raw_data = {}
@@ -157,7 +157,7 @@ def _load_raw_workflow_config(
     if config_path is None:
         if require_exists:
             raise RuntimeError(
-                "Unable to locate .github/oz/config.yml in either the consuming "
+                "Unable to locate .github/cognix/config.yml in either the consuming "
                 "repository workspace or the checked-out workflow code."
             )
         return CONFIG_RELATIVE_PATH, {"version": 1}
@@ -165,7 +165,7 @@ def _load_raw_workflow_config(
     try:
         text = config_path.read_text(encoding="utf-8")
     except OSError as exc:
-        raise _fail(config_path, "Unable to read .github/oz/config.yml.") from exc
+        raise _fail(config_path, "Unable to read .github/cognix/config.yml.") from exc
 
     return config_path, _parse_workflow_config_text(config_path, text)
 
@@ -293,7 +293,7 @@ def _parse_triage_workflow_config(
 
 
 def load_triage_workflow_config(workspace_root: Path) -> TriageWorkflowConfig:
-    """Load the optional triage workflow settings from `.github/oz/config.yml`."""
+    """Load the optional triage workflow settings from `.github/cognix/config.yml`."""
     config_path, raw_data = _load_raw_workflow_config(
         workspace_root,
         require_exists=False,
@@ -309,7 +309,7 @@ def load_triage_workflow_config_from_text(
     *,
     config_path: Path | str = CONFIG_RELATIVE_PATH,
 ) -> TriageWorkflowConfig:
-    """Load triage workflow settings from API-fetched `.github/oz/config.yml` text."""
+    """Load triage workflow settings from API-fetched `.github/cognix/config.yml` text."""
     resolved_config_path = Path(config_path)
     raw_data = _parse_workflow_config_text(resolved_config_path, text)
     return _parse_triage_workflow_config(
@@ -326,7 +326,7 @@ def load_triage_bot_author_allowlist(
 ) -> frozenset[str]:
     """Load ``triage.bot_author_allowlist`` for a webhook delivery.
 
-    Tries the consuming repository's ``.github/oz/config.yml`` via the
+    Tries the consuming repository's ``.github/cognix/config.yml`` via the
     GitHub API first. Falls back to the bundled config on disk at
     *fallback_workspace* when the consuming repo does not have one.
     Raises on malformed config so the webhook can surface the error
@@ -334,7 +334,7 @@ def load_triage_bot_author_allowlist(
 
     *repo_text_fetcher* is an optional callable ``(repo_handle, path) -> str | None``
     used to read a text file from the repo. Defaults to
-    ``oz.triage.decode_repo_text_file`` when not provided.
+    ``cognix.triage.decode_repo_text_file`` when not provided.
     """
     if repo_text_fetcher is None:
         from .triage import decode_repo_text_file

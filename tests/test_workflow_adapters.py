@@ -20,32 +20,32 @@ class _ProgressComment:
         self.kwargs = kwargs
         self.comment_id = 4242
         self.started_with: str | None = None
-        self.recorded_oz_run_id: str | None = None
+        self.recorded_cognix_run_id: str | None = None
         _ProgressComment.instances.append(self)
 
     def start(self, line: str) -> None:
         self.started_with = line
 
-    def record_oz_run_id(self, run_id: str) -> None:
-        self.recorded_oz_run_id = run_id
+    def record_cognix_run_id(self, run_id: str) -> None:
+        self.recorded_cognix_run_id = run_id
 
 
 class WorkflowProgressAdapterTest(unittest.TestCase):
     def setUp(self) -> None:
-        self._original_helpers = sys.modules.get("oz.helpers")
-        helpers = ModuleType("oz.helpers")
+        self._original_helpers = sys.modules.get("cognix.helpers")
+        helpers = ModuleType("cognix.helpers")
         helpers.WorkflowProgressComment = _ProgressComment  # type: ignore[attr-defined]
-        sys.modules["oz.helpers"] = helpers
+        sys.modules["cognix.helpers"] = helpers
         _ProgressComment.instances = []
 
     def tearDown(self) -> None:
         if self._original_helpers is None:
-            sys.modules.pop("oz.helpers", None)
+            sys.modules.pop("cognix.helpers", None)
         else:
-            sys.modules["oz.helpers"] = self._original_helpers
+            sys.modules["cognix.helpers"] = self._original_helpers
 
     def test_create_progress_comment_uses_dispatched_run_id(self) -> None:
-        from oz.agent_workflow import ProgressCommentSpec, create_progress_comment
+        from cognix.agent_workflow import ProgressCommentSpec, create_progress_comment
 
         repo_handle = object()
         progress = create_progress_comment(
@@ -58,14 +58,14 @@ class WorkflowProgressAdapterTest(unittest.TestCase):
                 start_line="Starting review.",
                 requester_login="alice",
             ),
-            run_id="oz-run-123",
+            run_id="cognix-run-123",
         )
 
         self.assertIs(progress, _ProgressComment.instances[0])
         self.assertEqual(progress.args[:4], (repo_handle, "acme", "widgets", 12))
         self.assertEqual(progress.kwargs["workflow"], "review-pull-request")
         self.assertEqual(progress.kwargs["requester_login"], "alice")
-        self.assertEqual(progress.kwargs["run_id"], "oz-run-123")
+        self.assertEqual(progress.kwargs["run_id"], "cognix-run-123")
         self.assertEqual(progress.started_with, "Starting review.")
 
     def test_reconstruct_progress_uses_persisted_run_id(self) -> None:
@@ -73,7 +73,7 @@ class WorkflowProgressAdapterTest(unittest.TestCase):
 
         repo_handle = object()
         state = RunState(
-            run_id="oz-run-123",
+            run_id="cognix-run-123",
             workflow="respond-to-pr-comment",
             repo="acme/widgets",
             installation_id=42,
@@ -95,12 +95,12 @@ class WorkflowProgressAdapterTest(unittest.TestCase):
         self.assertEqual(progress.kwargs["workflow"], "respond-to-pr-comment")
         self.assertEqual(progress.kwargs["requester_login"], "alice")
         self.assertEqual(progress.kwargs["comment_id"], 4242)
-        self.assertEqual(progress.kwargs["run_id"], "oz-run-123")
+        self.assertEqual(progress.kwargs["run_id"], "cognix-run-123")
 
     def test_dispatch_request_for_workflow_preserves_attachments(self) -> None:
         from core.workflow_adapters import dispatch_request_for_workflow
-        from oz.agent_workflow import ProgressCommentSpec, WorkflowDispatch
-        from oz.attachments import text_attachment
+        from cognix.agent_workflow import ProgressCommentSpec, WorkflowDispatch
+        from cognix.attachments import text_attachment
 
         attachment = text_attachment(
             file_name="workflow-context.txt",

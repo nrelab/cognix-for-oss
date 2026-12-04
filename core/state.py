@@ -2,12 +2,12 @@
 
 The webhook handler dispatches a cloud agent run and then returns
 quickly so GitHub does not retry the delivery. The cron poller picks up
-the run state on the next tick, polls Oz for terminal status, and
+the run state on the next tick, polls Cognix for terminal status, and
 applies the result back to GitHub.
 
 A run-state record carries:
 
-- ``run_id``: Oz run identifier returned by ``client.agent.run``.
+- ``run_id``: Cognix run identifier returned by ``client.agent.run``.
 - ``workflow``: name from :mod:`control_plane.core.routing`.
 - ``repo``: ``owner/name`` slug.
 - ``payload_subset``: the small slice of the webhook payload the cron
@@ -32,7 +32,7 @@ from typing import Any, Iterable, Protocol
 
 # Vercel KV key namespace for in-flight runs. Concrete keys are
 # `${RUN_STATE_KEY_PREFIX}${run_id}`.
-RUN_STATE_KEY_PREFIX = "oz-control-plane:in-flight:"
+RUN_STATE_KEY_PREFIX = "cognix-control-plane:in-flight:"
 
 
 @dataclass

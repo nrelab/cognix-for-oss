@@ -19,7 +19,7 @@ from core.dispatch import (
 )
 from core.routing import RouteDecision
 from core.state import InMemoryStateStore, RUN_STATE_KEY_PREFIX
-from oz.attachments import text_attachment
+from cognix.attachments import text_attachment
 
 
 def _request(workflow: str = "review-pull-request", repo: str = "acme/widgets") -> DispatchRequest:
@@ -39,7 +39,7 @@ def _config_factory(name: str, role: str) -> Mapping[str, Any]:
     return {"environment_id": f"env-{role}", "name": name}
 
 
-def _runner_factory(run_id: str = "oz-run-1"):
+def _runner_factory(run_id: str = "cognix-run-1"):
     calls: list[dict[str, Any]] = []
 
     def runner(**kwargs: Any) -> Any:
@@ -89,10 +89,10 @@ class DispatchRunTest(unittest.TestCase):
         invocation = calls[0]
         self.assertEqual(invocation["title"], "PR review #1")
         # Bare ``review-pr`` is resolved into the shared common-skills spec
-        # the Oz API expects before reaching the runner.
+        # the Cognix API expects before reaching the runner.
         self.assertEqual(
             invocation["skill"],
-            "warpdotdev/common-skills:.agents/skills/review-pr/SKILL.md",
+            "nrelab/common-skills:.agents/skills/review-pr/SKILL.md",
         )
         self.assertTrue(invocation["team"])
         self.assertIsNone(invocation["attachments"])
@@ -101,18 +101,18 @@ class DispatchRunTest(unittest.TestCase):
             invocation["config"],
             {"environment_id": "env-review-triage", "name": "review-pull-request"},
         )
-        self.assertEqual(result.run_id, "oz-run-1")
+        self.assertEqual(result.run_id, "cognix-run-1")
         # The state record was persisted.
         keys = store.keys(RUN_STATE_KEY_PREFIX)
         self.assertEqual(len(keys), 1)
-        self.assertTrue(keys[0].endswith("oz-run-1"))
+        self.assertTrue(keys[0].endswith("cognix-run-1"))
         self.assertEqual(result.state.workflow, "review-pull-request")
         self.assertEqual(result.state.repo, "acme/widgets")
         self.assertEqual(result.state.installation_id, 12345)
         self.assertEqual(result.state.payload_subset, {"pr_number": 1})
 
     def test_persists_post_dispatch_progress_comment_id_with_run_id(self) -> None:
-        runner, _calls = _runner_factory(run_id="oz-run-123")
+        runner, _calls = _runner_factory(run_id="cognix-run-123")
         store = InMemoryStateStore()
 
         request = _request()
@@ -138,9 +138,9 @@ class DispatchRunTest(unittest.TestCase):
             store=store,
         )
 
-        self.assertEqual(result.state.run_id, "oz-run-123")
+        self.assertEqual(result.state.run_id, "cognix-run-123")
         self.assertEqual(result.state.payload_subset["progress_comment_id"], 4242)
-        self.assertEqual(result.state.payload_subset["seen_run_id"], "oz-run-123")
+        self.assertEqual(result.state.payload_subset["seen_run_id"], "cognix-run-123")
 
     def test_passes_attachments_to_runner(self) -> None:
         runner, calls = _runner_factory()
@@ -265,19 +265,19 @@ class CloudSkillSpecTest(unittest.TestCase):
     def test_bare_local_skill_name_uses_default_workflow_repo(self) -> None:
         spec = cloud_skill_spec("implement-issue")
         self.assertEqual(
-            spec, "warpdotdev/oz-for-oss:.agents/skills/implement-issue/SKILL.md"
+            spec, "nrelab/cognix-for-oss:.agents/skills/implement-issue/SKILL.md"
         )
 
     def test_bare_common_skill_name_uses_common_skills_repo(self) -> None:
         spec = cloud_skill_spec("review-pr")
         self.assertEqual(
-            spec, "warpdotdev/common-skills:.agents/skills/review-pr/SKILL.md"
+            spec, "nrelab/common-skills:.agents/skills/review-pr/SKILL.md"
         )
 
         spec = cloud_skill_spec("check-impl-against-spec")
         self.assertEqual(
             spec,
-            "warpdotdev/common-skills:.agents/skills/check-impl-against-spec/SKILL.md",
+            "nrelab/common-skills:.agents/skills/check-impl-against-spec/SKILL.md",
         )
 
     def test_passes_through_already_qualified_spec(self) -> None:
@@ -293,7 +293,7 @@ class CloudSkillSpecTest(unittest.TestCase):
     def test_skill_md_path_is_passed_through(self) -> None:
         spec = cloud_skill_spec("custom/path/SKILL.md")
         self.assertEqual(
-            spec, "warpdotdev/oz-for-oss:custom/path/SKILL.md"
+            spec, "nrelab/cognix-for-oss:custom/path/SKILL.md"
         )
 
     def test_empty_skill_name_returns_unchanged(self) -> None:
@@ -323,10 +323,10 @@ class CloudSkillSpecTest(unittest.TestCase):
     def test_workflow_repo_env_var_override(self) -> None:
         original = os.environ.get("WORKFLOW_CODE_REPOSITORY")
         try:
-            os.environ["WORKFLOW_CODE_REPOSITORY"] = "forks/oz-for-oss"
+            os.environ["WORKFLOW_CODE_REPOSITORY"] = "forks/cognix-for-oss"
             spec = cloud_skill_spec("implement-issue")
             self.assertEqual(
-                spec, "forks/oz-for-oss:.agents/skills/implement-issue/SKILL.md"
+                spec, "forks/cognix-for-oss:.agents/skills/implement-issue/SKILL.md"
             )
         finally:
             if original is None:

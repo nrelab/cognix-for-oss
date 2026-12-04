@@ -6,11 +6,11 @@ import time
 from typing import Any, Protocol, TypedDict, cast
 
 import httpx
-from oz_agent_sdk import OzAPI
-from oz_agent_sdk.types import AgentGetArtifactResponse
-from oz_agent_sdk.types.agent import RunItem
+from cognix_agent_sdk import CognixAPI
+from cognix_agent_sdk.types import AgentGetArtifactResponse
+from cognix_agent_sdk.types.agent import RunItem
 
-from .oz_client import build_oz_client
+from .cognix_client import build_cognix_client
 
 # Retry policy for artifact downloads. A transient CDN or S3 blip can surface as
 # either a 5xx response or as a network-level exception (connection reset, DNS
@@ -67,14 +67,14 @@ def poll_for_artifact(
     timeout_seconds: int = 120,
     poll_interval_seconds: int = 5,
 ) -> dict[str, Any]:
-    """Retrieve a FILE artifact by filename from a completed Oz run.
+    """Retrieve a FILE artifact by filename from a completed Cognix run.
 
     The caller should invoke this after ``run_agent()`` has returned
     (i.e. the run has reached a terminal SUCCEEDED state).  The artifact
     should already be present, but we poll briefly for resilience against
     propagation delay.
     """
-    client = build_oz_client()
+    client = build_cognix_client()
     artifact_uid = _poll_for_file_artifact_uid(
         client,
         run_id,
@@ -93,7 +93,7 @@ def poll_for_text_artifact(
     poll_interval_seconds: int = 5,
 ) -> str:
     """Retrieve a FILE artifact by filename and return its raw text content."""
-    client = build_oz_client()
+    client = build_cognix_client()
     artifact_uid = _poll_for_file_artifact_uid(
         client,
         run_id,
@@ -105,7 +105,7 @@ def poll_for_text_artifact(
 
 
 def _poll_for_file_artifact_uid(
-    client: OzAPI,
+    client: CognixAPI,
     run_id: str,
     *,
     filename: str,
@@ -122,7 +122,7 @@ def _poll_for_file_artifact_uid(
             return artifact_uid
         if time.monotonic() >= deadline:
             raise RuntimeError(
-                f"Timed out waiting for FILE artifact '{filename}' on Oz run {run_id}"
+                f"Timed out waiting for FILE artifact '{filename}' on Cognix run {run_id}"
             )
         time.sleep(poll_interval_seconds)
 
@@ -141,7 +141,7 @@ def _find_file_artifact(run: RunItem, filename: str) -> str | None:
     return None
 
 
-def _download_artifact_json(client: OzAPI, artifact_uid: str) -> dict[str, Any]:
+def _download_artifact_json(client: CognixAPI, artifact_uid: str) -> dict[str, Any]:
     """Fetch a FILE artifact's signed URL and download its JSON content."""
     payload = json.loads(_download_artifact_text(client, artifact_uid))
     if not isinstance(payload, dict):
@@ -151,7 +151,7 @@ def _download_artifact_json(client: OzAPI, artifact_uid: str) -> dict[str, Any]:
     return payload
 
 
-def _download_artifact_text(client: OzAPI, artifact_uid: str) -> str:
+def _download_artifact_text(client: CognixAPI, artifact_uid: str) -> str:
     """Fetch a FILE artifact's signed URL and download its text content.
 
     The download is retried with exponential backoff + jitter on 5xx
@@ -234,11 +234,11 @@ def load_run_artifact(
     timeout_seconds: int = 30,
     poll_interval_seconds: int = 5,
 ) -> dict[str, Any]:
-    """Load a named JSON artifact from a completed Oz run.
+    """Load a named JSON artifact from a completed Cognix run.
 
     This is the workflow-agnostic entry point named in the cloud-mode
     plan: callers identify the artifact by the filename the agent
-    uploaded via ``oz artifact upload <name>.json`` and the helper
+    uploaded via ``cognix artifact upload <name>.json`` and the helper
     polls the run's artifact list until the matching FILE artifact
     appears, then downloads its signed URL and JSON-decodes the body.
 
@@ -285,7 +285,7 @@ def load_review_artifact(run_id: str) -> dict[str, Any]:
 
 
 def load_pr_metadata_artifact(run_id: str) -> PrMetadata:
-    """Load and validate the pr-metadata.json artifact from a completed Oz run.
+    """Load and validate the pr-metadata.json artifact from a completed Cognix run.
 
     Implemented as a thin wrapper around :func:`load_run_artifact` that
     additionally enforces the ``{branch_name, pr_title, pr_summary}``
@@ -297,13 +297,13 @@ def load_pr_metadata_artifact(run_id: str) -> PrMetadata:
     missing = [key for key in _PR_METADATA_REQUIRED_KEYS if key not in metadata]
     if missing:
         raise RuntimeError(
-            f"pr-metadata.json artifact from Oz run {run_id} is missing "
+            f"pr-metadata.json artifact from Cognix run {run_id} is missing "
             f"required key(s): {', '.join(missing)}"
         )
     pr_summary = metadata.get("pr_summary", "")
     if not isinstance(pr_summary, str) or not pr_summary.strip():
         raise RuntimeError(
-            f"pr-metadata.json artifact from Oz run {run_id} has an empty pr_summary"
+            f"pr-metadata.json artifact from Cognix run {run_id} has an empty pr_summary"
         )
     return cast(PrMetadata, metadata)
 

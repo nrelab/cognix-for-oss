@@ -2,7 +2,7 @@
 
 The webhook receiver in :mod:`api.webhook` invokes :func:`route_event`
 with the GitHub event name and the parsed JSON payload. The router
-returns a :class:`RouteDecision` describing which Oz workflow (if any)
+returns a :class:`RouteDecision` describing which Cognix workflow (if any)
 should run and why. A return value of ``None`` for ``workflow`` means
 the event is deliberately ignored — for example, automation-authored
 comments, unsupported event types, or PRs that close without changes.
@@ -22,20 +22,20 @@ Webhook coverage today:
   - ``closed`` routes to ``cancel-review-runs`` so the webhook can
     eagerly cancel in-flight review runs for the PR.
   - ``review_requested`` routes to ``review-pull-request`` when
-    the requested reviewer is ``oz-agent``.
+    the requested reviewer is ``cognix-agent``.
   - ``labeled`` routes to ``review-pull-request`` for the
-    ``oz-review`` label and to ``plan-approved`` for the
+    ``cognix-review`` label and to ``plan-approved`` for the
     ``plan-approved`` label. The ``plan-approved`` workflow runs
     its synchronous side effects (spec-approved comment,
     ``ready-to-spec`` label removal) inline and falls through to
     a ``create-implementation-from-issue`` cloud agent dispatch
     when the linked issue carries ``ready-to-implement`` and
-    ``oz-agent`` is assigned.
+    ``cognix-agent`` is assigned.
 - ``pull_request_review_comment`` events route to
-  ``review-pull-request`` (``/warp-agent-review``), ``verify-pr-comment``
-  (``/oz-verify``), or ``respond-to-pr-comment`` (``@oz-agent``).
+  ``review-pull-request`` (``/cognix-agent-review``), ``verify-pr-comment``
+  (``/cognix-verify``), or ``respond-to-pr-comment`` (``@cognix-agent``).
 - ``pull_request_review`` events route to ``respond-to-pr-comment``
-  when the review body mentions ``@oz-agent``.
+  when the review body mentions ``@cognix-agent``.
 - ``issue_comment`` ``created`` events on a pull request route to the same
   set as ``pull_request_review_comment`` (GitHub delivers PR conversation
   comments under the ``issue_comment`` event). Edited issue comments are
@@ -52,23 +52,23 @@ Webhook coverage today:
     the author is present in the configured triage bot author allowlist.
   - ``assigned`` routes to ``create-spec-from-issue`` or
     ``create-implementation-from-issue`` when the assignee being
-    added is ``oz-agent`` and the issue carries the matching
+    added is ``cognix-agent`` and the issue carries the matching
     lifecycle label (``ready-to-spec`` /
     ``ready-to-implement``).
   - ``labeled`` routes to ``create-spec-from-issue`` /
     ``create-implementation-from-issue`` when the label being added is
-    ``ready-to-spec`` / ``ready-to-implement`` and ``oz-agent`` is
-    already among the assignees. When ``oz-agent`` is NOT assigned,
+    ``ready-to-spec`` / ``ready-to-implement`` and ``cognix-agent`` is
+    already among the assignees. When ``cognix-agent`` is NOT assigned,
     the same labels route to ``announce-ready-issue`` so the
     webhook can post a one-shot announcement comment letting
     contributors know the issue is open for the matching kind of
-    contribution and that maintainers can tag ``@oz-agent`` to start
+    contribution and that maintainers can tag ``@cognix-agent`` to start
     automated work. ``auto-implement`` is intentionally not an
     ``issues.labeled`` trigger because it is only honored at issue
     creation time.
 
 - ``issue_comment`` ``created`` events on a plain (non-PR) issue route to
-  ``triage-new-issues`` when the comment carries an ``@oz-agent``
+  ``triage-new-issues`` when the comment carries an ``@cognix-agent``
   mention and the issue is not already ready for spec or implementation.
   Mentions on ``ready-to-spec`` or ``ready-to-implement`` issues route
   directly to the matching spec or implementation workflow. Replies from
@@ -95,8 +95,8 @@ WORKFLOW_PLAN_APPROVED = "plan-approved"
 WORKFLOW_ANNOUNCE_READY_ISSUE = "announce-ready-issue"
 WORKFLOW_CANCEL_REVIEW_RUNS = "cancel-review-runs"
 
-OZ_AGENT_LOGIN = "oz-agent"
-OZ_REVIEW_LABEL = "oz-review"
+COGNIX_AGENT_LOGIN = "cognix-agent"
+COGNIX_REVIEW_LABEL = "cognix-review"
 PLAN_APPROVED_LABEL = "plan-approved"
 TRIAGED_LABEL = "triaged"
 NEEDS_INFO_LABEL = "needs-info"
@@ -104,36 +104,36 @@ READY_TO_SPEC_LABEL = "ready-to-spec"
 READY_TO_IMPLEMENT_LABEL = "ready-to-implement"
 AUTO_IMPLEMENT_LABEL = "auto-implement"
 
-OZ_AGENT_MENTION = "@oz-agent"
-WARP_AGENT_REVIEW_COMMAND = "/warp-agent-review"
-OZ_VERIFY_COMMAND = "/oz-verify"
-# ``/oz-review`` was the original name of this command before it was
-# renamed to ``/warp-agent-review``. It is kept as an undocumented,
+COGNIX_AGENT_MENTION = "@cognix-agent"
+COGNIX_AGENT_REVIEW_COMMAND = "/cognix-agent-review"
+COGNIX_VERIFY_COMMAND = "/cognix-verify"
+# ``/cognix-review`` was the original name of this command before it was
+# renamed to ``/cognix-agent-review``. It is kept as an undocumented,
 # backwards-compatible alias — never advertised in new user-facing text —
 # so in-flight PRs and already-published docs that still reference it
 # keep working.
 REVIEW_COMMAND_PATTERN = re.compile(
-    r"(?:^|\s)(?:/warp-agent-review|/oz-review|@oz-agent\s+/review)(?![-\w])",
+    r"(?:^|\s)(?:/cognix-agent-review|/cognix-review|@cognix-agent\s+/review)(?![-\w])",
     re.IGNORECASE,
 )
 MAX_DAILY_REVIEW_INVOCATIONS = 5
 
-# Repos whose bot-authored PRs should be skipped for automatic oz review.
-# warp-dev-github-integration[bot] (user ID 240773466) opens PRs in these
+# Repos whose bot-authored PRs should be skipped for automatic cognix review.
+# cognix-dev-github-integration[bot] (user ID 240773466) opens PRs in these
 # repos that already have their own automated review, so dispatching a
-# second oz review run would produce duplicate comments. Explicit
-# /warp-agent-review triggers are unaffected. This is intentionally
-# hardcoded for now — remove once oz-for-oss is retired.
+# second cognix review run would produce duplicate comments. Explicit
+# /cognix-agent-review triggers are unaffected. This is intentionally
+# hardcoded for now — remove once cognix-for-oss is retired.
 _SKIP_BOT_REVIEW: dict[str, frozenset[int]] = {
-    "warpdotdev/warp": frozenset({240773466}),
-    "warpdotdev/warp-server": frozenset({240773466}),
+    "nrelab/cognix": frozenset({240773466}),
+    "nrelab/cognix-server": frozenset({240773466}),
 }
 
 def has_review_command(body: str) -> bool:
-    """Return whether *body* carries an explicit Oz review invocation.
+    """Return whether *body* carries an explicit Cognix review invocation.
 
-    Matches ``/warp-agent-review``, the legacy ``/oz-review`` alias, or
-    the ``@oz-agent /review`` mention form.
+    Matches ``/cognix-agent-review``, the legacy ``/cognix-review`` alias, or
+    the ``@cognix-agent /review`` mention form.
     """
     return bool(REVIEW_COMMAND_PATTERN.search(body or ""))
 
@@ -178,7 +178,7 @@ def _login(actor: Any) -> str:
 def _is_bot(actor: Any) -> bool:
     """Return True when *actor* is an automation account.
 
-    Mirrors ``oz.helpers.is_automation_user`` so the control
+    Mirrors ``cognix.helpers.is_automation_user`` so the control
     plane silently drops bot-authored events without spending API quota
     on them.
     """
@@ -233,13 +233,13 @@ def _route_issue_comment(payload: dict[str, Any]) -> RouteDecision:
         return RouteDecision(None, "missing issue payload")
     if not issue.get("pull_request"):
         return _route_plain_issue_comment(issue=issue, comment=comment, body=body)
-    if OZ_VERIFY_COMMAND in body:
-        return RouteDecision(WORKFLOW_VERIFY_PR_COMMENT, "/oz-verify on PR comment")
+    if COGNIX_VERIFY_COMMAND in body:
+        return RouteDecision(WORKFLOW_VERIFY_PR_COMMENT, "/cognix-verify on PR comment")
     if has_review_command(body):
-        return RouteDecision(WORKFLOW_REVIEW_PR, "/warp-agent-review on PR comment")
-    if OZ_AGENT_MENTION in body:
-        return RouteDecision(WORKFLOW_RESPOND_TO_PR_COMMENT, "@oz-agent mention on PR")
-    return RouteDecision(None, "PR comment without Oz command or mention")
+        return RouteDecision(WORKFLOW_REVIEW_PR, "/cognix-agent-review on PR comment")
+    if COGNIX_AGENT_MENTION in body:
+        return RouteDecision(WORKFLOW_RESPOND_TO_PR_COMMENT, "@cognix-agent mention on PR")
+    return RouteDecision(None, "PR comment without Cognix command or mention")
 
 
 def _route_plain_issue_comment(
@@ -250,7 +250,7 @@ def _route_plain_issue_comment(
 ) -> RouteDecision:
     """Route an ``issue_comment`` event on a plain (non-PR) issue.
 
-    Triage runs are dispatched for ``@oz-agent`` mentions unless the
+    Triage runs are dispatched for ``@cognix-agent`` mentions unless the
     issue has already moved into a ready-for-work lifecycle state. On
     ``ready-to-spec`` issues, a mention starts or refreshes the spec
     workflow; on ``ready-to-implement`` issues, it starts or refreshes
@@ -263,10 +263,10 @@ def _route_plain_issue_comment(
     picks up the new context the reporter just supplied.
     """
     labels = _label_names(issue.get("labels"))
-    has_mention = OZ_AGENT_MENTION in body
+    has_mention = COGNIX_AGENT_MENTION in body
     if has_mention:
         # ``ready-to-implement`` and ``ready-to-spec`` issues are
-        # already past triage — a maintainer pinging ``@oz-agent``
+        # already past triage — a maintainer pinging ``@cognix-agent``
         # there is asking the bot to start (or refresh) the
         # implementation / spec PR rather than to re-triage. Check
         # the implementation label first so issues that somehow
@@ -275,16 +275,16 @@ def _route_plain_issue_comment(
         if READY_TO_IMPLEMENT_LABEL in labels:
             return RouteDecision(
                 WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE,
-                "@oz-agent mention on ready-to-implement issue",
+                "@cognix-agent mention on ready-to-implement issue",
             )
         if READY_TO_SPEC_LABEL in labels:
             return RouteDecision(
                 WORKFLOW_CREATE_SPEC_FROM_ISSUE,
-                "@oz-agent mention on ready-to-spec issue",
+                "@cognix-agent mention on ready-to-spec issue",
             )
         return RouteDecision(
             WORKFLOW_TRIAGE_NEW_ISSUES,
-            "@oz-agent mention triggers (re-)triage",
+            "@cognix-agent mention triggers (re-)triage",
         )
     if NEEDS_INFO_LABEL in labels:
         commenter_login = _login(comment.get("user"))
@@ -296,7 +296,7 @@ def _route_plain_issue_comment(
             )
     return RouteDecision(
         None,
-        "plain issue comment without Oz mention or needs-info reply",
+        "plain issue comment without Cognix mention or needs-info reply",
     )
 
 
@@ -323,12 +323,12 @@ def _route_issues(
       because some generated issues still need triage labels.
     - ``assigned`` triggers ``create-spec-from-issue`` or
       ``create-implementation-from-issue`` when the assignee being
-      added is ``oz-agent`` itself and the issue carries the
+      added is ``cognix-agent`` itself and the issue carries the
       matching lifecycle label. Operators assigning humans use this
       event for their own tracking and the bot stays out of it.
     - ``labeled`` triggers the same workflows when the label being
       added is ``ready-to-spec`` or ``ready-to-implement`` and
-      ``oz-agent`` is already among the issue assignees.
+      ``cognix-agent`` is already among the issue assignees.
 
     Both ``assigned`` and ``labeled`` are inherently trust-safe:
     GitHub only allows repository collaborators (triage permission
@@ -365,47 +365,47 @@ def _route_issues(
             WORKFLOW_TRIAGE_NEW_ISSUES, "issues.opened triggers triage"
         )
     if action == "assigned":
-        # Only fire when the assignee being added is ``oz-agent``
+        # Only fire when the assignee being added is ``cognix-agent``
         # itself — maintainers assigning humans use this event for
         # their own tracking and the bot must stay out of it.
         assignee_login = _login(payload.get("assignee"))
-        if assignee_login != OZ_AGENT_LOGIN:
+        if assignee_login != COGNIX_AGENT_LOGIN:
             return RouteDecision(
                 None,
-                f"issues.assigned for non-oz-agent assignee {assignee_login!r}",
+                f"issues.assigned for non-cognix-agent assignee {assignee_login!r}",
             )
         sender = payload.get("sender")
         sender_login = _login(sender)
-        if sender_login == OZ_AGENT_LOGIN or _is_bot(sender):
+        if sender_login == COGNIX_AGENT_LOGIN or _is_bot(sender):
             return RouteDecision(
                 None,
-                "oz-agent self-assignment event from automation user",
+                "cognix-agent self-assignment event from automation user",
             )
         labels = _label_names(issue.get("labels"))
         if READY_TO_IMPLEMENT_LABEL in labels:
             return RouteDecision(
                 WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE,
-                "oz-agent assigned to ready-to-implement issue",
+                "cognix-agent assigned to ready-to-implement issue",
             )
         if READY_TO_SPEC_LABEL in labels:
             return RouteDecision(
                 WORKFLOW_CREATE_SPEC_FROM_ISSUE,
-                "oz-agent assigned to ready-to-spec issue",
+                "cognix-agent assigned to ready-to-spec issue",
             )
         return RouteDecision(
             None,
-            "oz-agent assigned to issue without ready-to-spec or ready-to-implement label",
+            "cognix-agent assigned to issue without ready-to-spec or ready-to-implement label",
         )
     if action == "labeled":
         # Lifecycle labels (``ready-to-spec`` / ``ready-to-implement``)
-        # split into two routes depending on whether ``oz-agent`` is
+        # split into two routes depending on whether ``cognix-agent`` is
         # already on the issue:
         #
-        # - oz-agent assigned -> the bot has been enlisted to do the
+        # - cognix-agent assigned -> the bot has been enlisted to do the
         #   work itself, so route to ``create-spec-from-issue`` /
         #   ``create-implementation-from-issue`` and let the cloud
         #   agent handle it.
-        # - oz-agent NOT assigned -> the maintainer has merely opened
+        # - cognix-agent NOT assigned -> the maintainer has merely opened
         #   the issue up for community contributions, so route to
         #   ``announce-ready-issue`` to post a one-shot announcement
         #   comment instead.
@@ -419,21 +419,21 @@ def _route_issues(
             for assignee in issue.get("assignees") or []
             if isinstance(assignee, dict)
         ]
-        if OZ_AGENT_LOGIN not in assignees:
+        if COGNIX_AGENT_LOGIN not in assignees:
             return RouteDecision(
                 WORKFLOW_ANNOUNCE_READY_ISSUE,
-                f"{label_name!r} added without oz-agent assignee; "
+                f"{label_name!r} added without cognix-agent assignee; "
                 "announcing availability for community contribution",
                 extra={"label": label_name},
             )
         if label_name == READY_TO_IMPLEMENT_LABEL:
             return RouteDecision(
                 WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE,
-                "ready-to-implement label added with oz-agent assignee",
+                "ready-to-implement label added with cognix-agent assignee",
             )
         return RouteDecision(
             WORKFLOW_CREATE_SPEC_FROM_ISSUE,
-            "ready-to-spec label added with oz-agent assignee",
+            "ready-to-spec label added with cognix-agent assignee",
         )
     return RouteDecision(None, f"issues action {action!r} not handled")
 
@@ -475,13 +475,13 @@ def _route_pull_request(payload: dict[str, Any]) -> RouteDecision:
         return RouteDecision(WORKFLOW_REVIEW_PR, "pull_request ready_for_review")
     if action == "review_requested":
         requested = ((payload.get("requested_reviewer") or {}).get("login") or "").strip()
-        if requested == OZ_AGENT_LOGIN:
-            return RouteDecision(WORKFLOW_REVIEW_PR, "review requested from oz-agent")
-        return RouteDecision(None, "review requested from non-Oz reviewer")
+        if requested == COGNIX_AGENT_LOGIN:
+            return RouteDecision(WORKFLOW_REVIEW_PR, "review requested from cognix-agent")
+        return RouteDecision(None, "review requested from non-Cognix reviewer")
     if action == "labeled":
         label_name = ((payload.get("label") or {}).get("name") or "").strip()
-        if label_name == OZ_REVIEW_LABEL:
-            return RouteDecision(WORKFLOW_REVIEW_PR, "oz-review label applied")
+        if label_name == COGNIX_REVIEW_LABEL:
+            return RouteDecision(WORKFLOW_REVIEW_PR, "cognix-review label applied")
         if label_name == PLAN_APPROVED_LABEL:
             # Only repository collaborators can label a PR, so the
             # ``plan-approved`` route is inherently trust-safe. The
@@ -507,15 +507,15 @@ def _route_pull_request_review_comment(payload: dict[str, Any]) -> RouteDecision
         return RouteDecision(None, "review comment authored by automation user")
     body = str(comment.get("body") or "")
     if has_review_command(body):
-        return RouteDecision(WORKFLOW_REVIEW_PR, "/warp-agent-review on review comment")
-    if OZ_VERIFY_COMMAND in body:
-        return RouteDecision(WORKFLOW_VERIFY_PR_COMMENT, "/oz-verify on review comment")
-    if OZ_AGENT_MENTION in body:
+        return RouteDecision(WORKFLOW_REVIEW_PR, "/cognix-agent-review on review comment")
+    if COGNIX_VERIFY_COMMAND in body:
+        return RouteDecision(WORKFLOW_VERIFY_PR_COMMENT, "/cognix-verify on review comment")
+    if COGNIX_AGENT_MENTION in body:
         return RouteDecision(
             WORKFLOW_RESPOND_TO_PR_COMMENT,
-            "@oz-agent mention on review comment",
+            "@cognix-agent mention on review comment",
         )
-    return RouteDecision(None, "review comment without Oz command or mention")
+    return RouteDecision(None, "review comment without Cognix command or mention")
 
 
 def _route_pull_request_review(payload: dict[str, Any]) -> RouteDecision:
@@ -528,9 +528,9 @@ def _route_pull_request_review(payload: dict[str, Any]) -> RouteDecision:
     if _is_bot(review.get("user")):
         return RouteDecision(None, "review authored by automation user")
     body = str(review.get("body") or "")
-    if OZ_AGENT_MENTION in body:
-        return RouteDecision(WORKFLOW_RESPOND_TO_PR_COMMENT, "@oz-agent mention in PR review body")
-    return RouteDecision(None, "review body without Oz mention")
+    if COGNIX_AGENT_MENTION in body:
+        return RouteDecision(WORKFLOW_RESPOND_TO_PR_COMMENT, "@cognix-agent mention in PR review body")
+    return RouteDecision(None, "review body without Cognix mention")
 
 
 _EVENT_HANDLERS = {
@@ -571,17 +571,17 @@ __all__ = [
     "AUTO_IMPLEMENT_LABEL",
     "MAX_DAILY_REVIEW_INVOCATIONS",
     "NEEDS_INFO_LABEL",
-    "OZ_AGENT_LOGIN",
-    "OZ_AGENT_MENTION",
-    "OZ_VERIFY_COMMAND",
-    "OZ_REVIEW_LABEL",
+    "COGNIX_AGENT_LOGIN",
+    "COGNIX_AGENT_MENTION",
+    "COGNIX_VERIFY_COMMAND",
+    "COGNIX_REVIEW_LABEL",
     "PLAN_APPROVED_LABEL",
     "READY_TO_IMPLEMENT_LABEL",
     "READY_TO_SPEC_LABEL",
     "REVIEW_COMMAND_PATTERN",
     "RouteDecision",
     "TRIAGED_LABEL",
-    "WARP_AGENT_REVIEW_COMMAND",
+    "COGNIX_AGENT_REVIEW_COMMAND",
     "WORKFLOW_ANNOUNCE_READY_ISSUE",
     "WORKFLOW_CANCEL_REVIEW_RUNS",
     "WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE",

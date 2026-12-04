@@ -1,10 +1,10 @@
 ---
 name: triage-issue-local
 specializes: triage-issue
-description: Repo-specific triage guidance for oz-for-oss. Only the categories declared overridable by the core triage-issue skill may be specialized here.
+description: Repo-specific triage guidance for cognix-for-oss. Only the categories declared overridable by the core triage-issue skill may be specialized here.
 ---
 
-# Repo-specific triage guidance for `oz-for-oss`
+# Repo-specific triage guidance for `cognix-for-oss`
 
 This file is a companion to the core `triage-issue` skill. It does not
 redefine the triage output schema, safety rules, or follow-up-question
@@ -22,11 +22,11 @@ marks as overridable.
 
 The label taxonomy for this repository is managed in `.github/issue-triage/config.json`. Prefer labels from that configuration, and avoid inventing new labels unless the prompt explicitly allows it.
 
-`warp:needs-support` is a configured label for issues that cannot be resolved through OSS contributions (billing inquiries, plan changes, refund requests, subscription or account management, pricing questions, payment issues). When you triage such a report, request `warp:needs-support`, set `close_issue` to `true`, and direct the reporter to Warp support in `statements`; the workflow applies the label, posts the support-escalation comment, and closes the issue. Do not use this label or `close_issue` for issues that can be addressed via OSS contributions.
+`cognix:needs-support` is a configured label for issues that cannot be resolved through OSS contributions (billing inquiries, plan changes, refund requests, subscription or account management, pricing questions, payment issues). When you triage such a report, request `cognix:needs-support`, set `close_issue` to `true`, and direct the reporter to Cognix support in `statements`; the workflow applies the label, posts the support-escalation comment, and closes the issue. Do not use this label or `close_issue` for issues that can be addressed via OSS contributions.
 
 ## Recurring follow-up patterns
 
-No repo-specific follow-up patterns have been captured for this repository yet. `oz-for-oss` is not a terminal or desktop application, so the GPU/driver, window-manager, shell-integration, and similar runtime-environment sub-items that only make sense for those products do not belong here. The weekly `update-triage` loop will propose additions as maintainer overrides reveal recurring patterns that are actually specific to this repository.
+No repo-specific follow-up patterns have been captured for this repository yet. `cognix-for-oss` is not a terminal or desktop application, so the GPU/driver, window-manager, shell-integration, and similar runtime-environment sub-items that only make sense for those products do not belong here. The weekly `update-triage` loop will propose additions as maintainer overrides reveal recurring patterns that are actually specific to this repository.
 
 ## Owner-inference hints
 

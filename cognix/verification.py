@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import Any, Iterable, cast
 
 import yaml
-from oz_agent_sdk.types.agent import RunItem
+from cognix_agent_sdk.types.agent import RunItem
 
-from .oz_client import build_oz_client
+from .cognix_client import build_cognix_client
 
 _FRONTMATTER_PATTERN = re.compile(
     r"\A\s*---\s*\n(?P<frontmatter>.*?)\n---\s*(?:\n|$)",
@@ -208,7 +208,7 @@ def list_downloadable_verification_artifacts(
         download_url = _artifact_field(response_data, "download_url").strip()
         if artifact_uid and not download_url:
             if client is None:
-                client = build_oz_client()
+                client = build_cognix_client()
             try:
                 response = client.agent.get_artifact(artifact_uid)
             except Exception:
@@ -263,9 +263,9 @@ def render_verification_comment(
                 }
             )
 
-    sections = [f"## /oz-verify report\nStatus: **{overall_status}**"]
+    sections = [f"## /cognix-verify report\nStatus: **{overall_status}**"]
     if session_link.strip():
-        sections.append(f"Session: [view on Warp]({session_link.strip()})")
+        sections.append(f"Session: [view on Cognix]({session_link.strip()})")
     if summary:
         sections.append(f"## Summary\n{summary}")
     if skills:

@@ -2,11 +2,11 @@
 
 The webhook handler invokes ``apply_announce_ready_issue_sync``
 synchronously on every ``issues.labeled`` delivery for
-``ready-to-spec`` / ``ready-to-implement`` when ``oz-agent`` is not
+``ready-to-spec`` / ``ready-to-implement`` when ``cognix-agent`` is not
 already assigned. The helper posts a one-shot announcement comment on
 the issue and never falls through to a cloud-agent dispatch path.
 
-These tests stub the ``oz.helpers`` module import surface, but wire
+These tests stub the ``cognix.helpers`` module import surface, but wire
 ``get_login`` / ``is_automation_user`` to the *real* production
 implementations (captured below before any stubbing happens) so the
 assignment tests exercise actual bot-detection semantics rather than a
@@ -23,10 +23,10 @@ from unittest.mock import MagicMock
 
 from github.GithubException import GithubException
 
-# Captured at module-import time, before any test stubs ``oz.helpers``
+# Captured at module-import time, before any test stubs ``cognix.helpers``
 # in ``sys.modules``, so these are the genuine production functions.
-from oz.helpers import get_login as _real_get_login
-from oz.helpers import is_automation_user as _real_is_automation_user
+from cognix.helpers import get_login as _real_get_login
+from cognix.helpers import is_automation_user as _real_is_automation_user
 
 from . import conftest  # noqa: F401
 
@@ -54,26 +54,26 @@ class _AnnounceReadyIssueTestBase(unittest.TestCase):
     def setUp(self) -> None:
         super().setUp()
         self._module_keys = [
-            "oz",
-            "oz.helpers",
+            "cognix",
+            "cognix.helpers",
         ]
         self._original_modules = {
             key: sys.modules.get(key) for key in self._module_keys
         }
-        oz = _ensure_module("oz")
-        helpers = _ensure_module("oz.helpers")
-        oz.helpers = helpers  # type: ignore[attr-defined]
+        cognix = _ensure_module("cognix")
+        helpers = _ensure_module("cognix.helpers")
+        cognix.helpers = helpers  # type: ignore[attr-defined]
         self.helpers = helpers
 
         # Stub the helpers used by ``apply_announce_ready_issue_sync``.
         helpers._workflow_metadata_prefix = MagicMock(  # type: ignore[attr-defined]
             return_value=(
-                '<!-- oz-agent-metadata: {"type":"issue-status","workflow":"announce-ready-issue","issue":42'
+                '<!-- cognix-agent-metadata: {"type":"issue-status","workflow":"announce-ready-issue","issue":42'
             )
         )
         helpers.comment_metadata = MagicMock(  # type: ignore[attr-defined]
             return_value=(
-                '<!-- oz-agent-metadata: {"type":"issue-status",'
+                '<!-- cognix-agent-metadata: {"type":"issue-status",'
                 '"workflow":"announce-ready-issue","issue":42} -->'
             )
         )
@@ -165,8 +165,8 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
         issue.create_comment.assert_called_once()
         body = issue.create_comment.call_args.args[0]
         self.assertIn("`ready-to-implement`", body)
-        self.assertIn("@oz-agent", body)
-        self.assertIn("You can also comment `@oz-agent`", body)
+        self.assertIn("@cognix-agent", body)
+        self.assertIn("You can also comment `@cognix-agent`", body)
         self.assertNotIn("Maintainers can also comment", body)
         # Sanity-check the announcement encourages a code-change PR.
         self.assertIn("pull request", body.lower())
@@ -184,8 +184,8 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
         self.assertEqual(result["label"], "ready-to-spec")
         body = issue.create_comment.call_args.args[0]
         self.assertIn("`ready-to-spec`", body)
-        self.assertIn("@oz-agent", body)
-        self.assertIn("You can also comment `@oz-agent`", body)
+        self.assertIn("@cognix-agent", body)
+        self.assertIn("You can also comment `@cognix-agent`", body)
         self.assertNotIn("Maintainers can also comment", body)
         # The spec announcement should reference the specs/ tree so
         # contributors know where the proposal belongs.
@@ -198,7 +198,7 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
 
         prior = _comment(
             "Already announced.\n\n"
-            '<!-- oz-agent-metadata: {"type":"issue-status",'
+            '<!-- cognix-agent-metadata: {"type":"issue-status",'
             '"workflow":"announce-ready-issue","issue":42} -->'
         )
         issue = _issue_handle()
@@ -212,9 +212,9 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
         self.assertEqual(result["issue_number"], 42)
         issue.create_comment.assert_not_called()
 
-    def test_skips_when_oz_agent_is_assigned(self) -> None:
+    def test_skips_when_cognix_agent_is_assigned(self) -> None:
         # The sync helper re-validates the assignee gate so it stays
-        # safe in isolation. With ``oz-agent`` assigned, the helper
+        # safe in isolation. With ``cognix-agent`` assigned, the helper
         # short-circuits without posting (the spec/implementation
         # flow handles the assignment case via a different route).
         from workflows.announce_ready_issue import apply_announce_ready_issue_sync
@@ -224,10 +224,10 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
 
         result = apply_announce_ready_issue_sync(
             repo_handle,
-            payload=_payload(assignees=["alice", "oz-agent"]),
+            payload=_payload(assignees=["alice", "cognix-agent"]),
         )
         self.assertEqual(result["action"], "skipped")
-        self.assertIn("oz-agent", result["reason"])
+        self.assertIn("cognix-agent", result["reason"])
         repo_handle.get_issue.assert_not_called()
         issue.create_comment.assert_not_called()
 
@@ -317,7 +317,7 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
 
     def test_skips_assignment_when_issue_already_has_an_assignee(self) -> None:
         # Decision 1: never add the labeler alongside an existing
-        # assignee, even a human one unrelated to oz-agent.
+        # assignee, even a human one unrelated to cognix-agent.
         from workflows.announce_ready_issue import apply_announce_ready_issue_sync
 
         issue = _issue_handle(assignees=["carol"])
@@ -359,15 +359,15 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
         issue.add_to_assignees.assert_not_called()
         issue.create_comment.assert_called_once()
 
-    def test_aborts_announce_when_oz_agent_assigned_after_payload_snapshot(self) -> None:
+    def test_aborts_announce_when_cognix_agent_assigned_after_payload_snapshot(self) -> None:
         # Same race, but the concurrent ``issues.assigned`` delivery
-        # assigned oz-agent itself: the spec/implementation flow now
+        # assigned cognix-agent itself: the spec/implementation flow now
         # owns this issue, so the synchronous announce path (and the
         # labeler assignment) must abort even though the stale payload
         # snapshot showed no assignees.
         from workflows.announce_ready_issue import apply_announce_ready_issue_sync
 
-        issue = _issue_handle(assignees=["oz-agent"])
+        issue = _issue_handle(assignees=["cognix-agent"])
         repo_handle = _repo_handle(issue=issue)
 
         result = apply_announce_ready_issue_sync(
@@ -376,7 +376,7 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
         )
         repo_handle.get_issue.assert_called_once()
         self.assertEqual(result["action"], "skipped")
-        self.assertIn("oz-agent", result["reason"])
+        self.assertIn("cognix-agent", result["reason"])
         issue.add_to_assignees.assert_not_called()
         issue.create_comment.assert_not_called()
 
@@ -474,7 +474,7 @@ class ApplyAnnounceReadyIssueSyncTest(_AnnounceReadyIssueTestBase):
 
 
 class IsAutomationUserProductionHelperTest(unittest.TestCase):
-    """Direct coverage of the real ``oz.helpers.is_automation_user``.
+    """Direct coverage of the real ``cognix.helpers.is_automation_user``.
 
     Exercises the unmodified production helper (not the test module's
     stub) against the bot shapes GitHub actually sends, so a future

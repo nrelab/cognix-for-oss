@@ -9,12 +9,12 @@ from github.GithubException import GithubException, UnknownObjectException
 from github.PullRequest import PullRequest
 from github.Repository import Repository
 
-from oz.artifacts import (
+from cognix.artifacts import (
     try_load_pr_metadata_artifact,
     try_load_resolved_review_comments_artifact,
 )
-from oz.env import optional_env
-from oz.helpers import (
+from cognix.env import optional_env
+from cognix.helpers import (
     ORG_MEMBER_ASSOCIATIONS,
     branch_exists,
     branch_updated_since,
@@ -28,7 +28,7 @@ from oz.helpers import (
     split_repo_full_name,
     WorkflowProgressComment,
 )
-from oz.attachments import text_attachment
+from cognix.attachments import text_attachment
 from .attachments import (
     Attachment,
     payload_without_fields,
@@ -55,7 +55,7 @@ _TRIGGER_KIND_LABELS = {
 
 
 def _fallback_pr_branch_name(pr_number: int) -> str:
-    return f"oz-agent/respond-pr-{int(pr_number)}"
+    return f"cognix-agent/respond-pr-{int(pr_number)}"
 
 
 def _payload_actor(payload: Mapping[str, Any]) -> tuple[str, Any | None]:
@@ -92,7 +92,7 @@ def _org_membership_trust_reason(
     login: str,
 ) -> tuple[bool, str]:
     if client is None:
-        return False, f"OZ_TRUSTED_GITHUB_ORG={org} is configured but no GitHub client was provided"
+        return False, f"COGNIX_TRUSTED_GITHUB_ORG={org} is configured but no GitHub client was provided"
     try:
         organization = client.get_organization(org)
         user = client.get_user(login)
@@ -122,7 +122,7 @@ def resolve_trigger_actor_trust(
     elif association in ORG_MEMBER_ASSOCIATIONS:
         trusted = True
         reason = f"author_association={association}"
-    elif trusted_org := optional_env("OZ_TRUSTED_GITHUB_ORG"):
+    elif trusted_org := optional_env("COGNIX_TRUSTED_GITHUB_ORG"):
         is_member, reason = _org_membership_trust_reason(
             client,
             org=trusted_org,
@@ -413,7 +413,7 @@ def build_pr_comment_prompt(context: Mapping[str, Any]) -> str:
           - {metadata_branch_line}
           - `pr_title`: a conventional-commit-style PR title that reflects the PR's current combined scope (e.g. `feat: add retry logic for transient API failures` when implementation has been added on top of a spec PR).
           - `pr_summary`: the full markdown PR body reflecting the PR's current combined scope. When the original PR body started with `Closes #<issue_number>` or `Fixes #<issue_number>`, preserve that line at the top so GitHub still auto-closes the linked issue when the PR merges.
-        - After writing `pr-metadata.json`, upload it as an Oz run artifact via `oz artifact upload pr-metadata.json` (or `oz-preview artifact upload pr-metadata.json` if the `oz` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
+        - After writing `pr-metadata.json`, upload it as an Cognix run artifact via `cognix artifact upload pr-metadata.json` (or `cognix-preview artifact upload pr-metadata.json` if the `cognix` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
         - If your changes are minor tweaks that do not change the PR's scope (for example, fixing a typo in a spec, adjusting wording, or small bug fixes within the PR's existing scope), do not write `pr-metadata.json`. Leaving it out signals that the existing PR title and description should remain unchanged.
 
         Resolved Review Comment Reporting:
@@ -428,7 +428,7 @@ def build_pr_comment_prompt(context: Mapping[str, Any]) -> str:
           }}
         - Each `summary` must be a short, reviewer-facing explanation (1-3 sentences) describing what changed.
         - Validate the JSON with `jq` after writing it.
-        - Upload it as an Oz run artifact via `oz artifact upload resolved_review_comments.json` (or `oz-preview artifact upload resolved_review_comments.json` if the `oz` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
+        - Upload it as an Cognix run artifact via `cognix artifact upload resolved_review_comments.json` (or `cognix-preview artifact upload resolved_review_comments.json` if the `cognix` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
         - Do not create the file when no review comments were resolved. Omitting the file is the correct signal that no review threads need to be closed.
         {coauthor_directives}
         """

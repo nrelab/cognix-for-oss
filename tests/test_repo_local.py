@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import MagicMock
 
 from . import conftest  # noqa: F401
-from oz.repo_local import repo_local_skill_path_for_dispatch
+from cognix.repo_local import repo_local_skill_path_for_dispatch
 
 
 class RepoLocalSkillPathForDispatchTest(unittest.TestCase):

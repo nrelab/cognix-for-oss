@@ -6,7 +6,7 @@ label. The helper short-circuits on PRs that aren't spec PRs, mutates
 the payload to stash the resolved issue number, and decides whether
 the cron-side cloud-agent dispatch path is needed.
 
-The tests stub ``oz.helpers`` so the assertions stay focused
+The tests stub ``cognix.helpers`` so the assertions stay focused
 on the sync helper's branching (skip vs. synced vs. dispatch-needed).
 """
 
@@ -48,26 +48,26 @@ class _PlanApprovedTestBase(unittest.TestCase):
     def setUp(self) -> None:
         super().setUp()
         self._module_keys = [
-            "oz",
-            "oz.helpers",
+            "cognix",
+            "cognix.helpers",
         ]
         self._original_modules = {
             key: sys.modules.get(key) for key in self._module_keys
         }
-        oz = _ensure_module("oz")
-        helpers = _ensure_module("oz.helpers")
-        oz.helpers = helpers  # type: ignore[attr-defined]
+        cognix = _ensure_module("cognix")
+        helpers = _ensure_module("cognix.helpers")
+        cognix.helpers = helpers  # type: ignore[attr-defined]
 
         # Stub the helpers used by ``apply_plan_approved_sync``. The
         # real implementations are exercised by their own unit tests.
         helpers._workflow_metadata_prefix = MagicMock(  # type: ignore[attr-defined]
             return_value=(
-                '<!-- oz-agent-metadata: {"type":"issue-status","workflow":"plan-approved","issue":91'
+                '<!-- cognix-agent-metadata: {"type":"issue-status","workflow":"plan-approved","issue":91'
             )
         )
         helpers.comment_metadata = MagicMock(  # type: ignore[attr-defined]
             return_value=(
-                '<!-- oz-agent-metadata: {"type":"issue-status",'
+                '<!-- cognix-agent-metadata: {"type":"issue-status",'
                 '"workflow":"plan-approved","issue":91} -->'
             )
         )
@@ -99,7 +99,7 @@ class _PlanApprovedTestBase(unittest.TestCase):
 def _payload(
     *,
     state: str = "open",
-    head_ref: str = "oz-agent/spec-issue-91",
+    head_ref: str = "cognix-agent/spec-issue-91",
     full_name: str = "acme/widgets",
     pr_number: int = 121,
 ) -> dict[str, Any]:
@@ -132,7 +132,7 @@ def _repo_handle(
 
 def _pr_obj(
     *,
-    head_ref: str = "oz-agent/spec-issue-91",
+    head_ref: str = "cognix-agent/spec-issue-91",
     filenames: list[str] | None = None,
 ) -> Any:
     pr = MagicMock(name="pr")
@@ -189,10 +189,10 @@ class ApplyPlanApprovedSyncTest(_PlanApprovedTestBase):
 
     def test_skips_when_no_linked_issue(self) -> None:
         # Override the resolver BEFORE importing plan_approved so the
-        # ``from oz.helpers import resolve_issue_number_for_pr``
+        # ``from cognix.helpers import resolve_issue_number_for_pr``
         # binding inside the module picks up the no-issue stub. Then
         # re-import the module fresh so the override is honored.
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.resolve_issue_number_for_pr = MagicMock(return_value=None)  # type: ignore[attr-defined]
         sys.modules.pop("workflows.plan_approved", None)
         from workflows.plan_approved import apply_plan_approved_sync
@@ -211,7 +211,7 @@ class ApplyPlanApprovedSyncTest(_PlanApprovedTestBase):
         repo_handle.get_issue.assert_not_called()
 
     def test_synced_path_posts_comment_and_removes_label(self) -> None:
-        # ``ready-to-spec`` is present and oz-agent is NOT assigned;
+        # ``ready-to-spec`` is present and cognix-agent is NOT assigned;
         # the helper should post the spec-approved comment, strip the
         # label, and return ``synced`` (no implementation dispatch).
         from workflows.plan_approved import apply_plan_approved_sync
@@ -247,7 +247,7 @@ class ApplyPlanApprovedSyncTest(_PlanApprovedTestBase):
 
         prior_comment = _comment(
             'A spec for this issue has been approved.\n\n'
-            '<!-- oz-agent-metadata: {"type":"issue-status",'
+            '<!-- cognix-agent-metadata: {"type":"issue-status",'
             '"workflow":"plan-approved","issue":91} -->'
         )
         pr = _pr_obj()
@@ -268,7 +268,7 @@ class ApplyPlanApprovedSyncTest(_PlanApprovedTestBase):
         issue.remove_from_labels.assert_called_once_with("ready-to-spec")
 
     def test_implementation_pending_returns_none(self) -> None:
-        # ``ready-to-implement`` + oz-agent assignee means implementation
+        # ``ready-to-implement`` + cognix-agent assignee means implementation
         # is needed; the helper returns ``None`` so the webhook falls
         # through to the dispatch path. Comment + label removal still run.
         from workflows.plan_approved import apply_plan_approved_sync
@@ -276,7 +276,7 @@ class ApplyPlanApprovedSyncTest(_PlanApprovedTestBase):
         pr = _pr_obj()
         issue = _issue(
             labels=["ready-to-spec", "ready-to-implement"],
-            assignees=["oz-agent"],
+            assignees=["cognix-agent"],
         )
         repo_handle = _repo_handle(pr_obj=pr, issue=issue)
         payload = _payload()

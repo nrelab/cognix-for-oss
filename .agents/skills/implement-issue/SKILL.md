@@ -1,6 +1,6 @@
 ---
 name: implement-issue
-description: Implement a GitHub issue in this repository by applying the shared `implement-specs` workflow with Oz-specific issue, spec-context, and summary-file handling. Use when issue details are provided in the prompt and the agent should produce the repository diff and a concise implementation summary, without creating commits or pull requests itself unless a cloud workflow explicitly asks for it.
+description: Implement a GitHub issue in this repository by applying the shared `implement-specs` workflow with Cognix-specific issue, spec-context, and summary-file handling. Use when issue details are provided in the prompt and the agent should produce the repository diff and a concise implementation summary, without creating commits or pull requests itself unless a cloud workflow explicitly asks for it.
 ---
 
 # implement-issue
@@ -9,7 +9,7 @@ Implement a GitHub issue for this repository.
 
 ## Overview
 
-This skill is a thin Oz wrapper around the shared implementation skills:
+This skill is a thin Cognix wrapper around the shared implementation skills:
 
 - `implement-specs`
 - `spec-driven-implementation`
@@ -20,7 +20,7 @@ Use those shared skills as the base behavior unless this wrapper overrides them.
 - approved tech design is the source of truth for implementation shape
 - specs and code should stay aligned as implementation evolves
 
-The Oz-specific differences are:
+The Cognix-specific differences are:
 
 - the primary input is a GitHub issue
 - approved spec context may be supplied in `spec_context.md`
@@ -54,13 +54,13 @@ When the prompt asks for `pr-metadata.json`, the agent must produce a JSON file 
 
 ```json
 {
-  "branch_name": "oz-agent/implement-issue-42-add-retry-logic",
+  "branch_name": "cognix-agent/implement-issue-42-add-retry-logic",
   "pr_title": "fix: add retry logic for transient API failures",
   "pr_summary": "Closes #42\n\n## Summary\n..."
 }
 ```
 
-- **`branch_name`**: the branch the agent pushed to. Must start with the prefix supplied in the prompt (e.g. `oz-agent/implement--{N}`) and contain a short auto-generated suffix describing the change.
+- **`branch_name`**: the branch the agent pushed to. Must start with the prefix supplied in the prompt (e.g. `cognix-agent/implement--{N}`) and contain a short auto-generated suffix describing the change.
 - **`pr_title`**: a conventional-commit-style PR title derived from the actual changes.
 - **`pr_summary`**: the full markdown PR body. The first line must be `Closes #<issue_number>` so GitHub auto-closes the issue when the PR merges.
 

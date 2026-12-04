@@ -4,7 +4,7 @@ import unittest
 
 from . import conftest  # noqa: F401
 
-from oz.review_validation import (
+from cognix.review_validation import (
     build_diff_maps_from_annotated_diff,
     normalize_review_payload,
     validate_review_payload,

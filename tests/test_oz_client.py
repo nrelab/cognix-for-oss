@@ -10,8 +10,8 @@ from unittest.mock import patch
 
 from . import conftest  # noqa: F401
 
-from oz.attachments import text_attachment
-from oz.oz_client import (
+from cognix.attachments import text_attachment
+from cognix.cognix_client import (
     ROLE_DEFAULT,
     build_agent_config,
     dispatch_run,
@@ -32,7 +32,7 @@ class SkillResolutionTest(unittest.TestCase):
     def test_skill_display_name_strips_qualified_repo_and_path(self) -> None:
         self.assertEqual(
             skill_display_name(
-                "warpdotdev/common-skills:.agents/skills/implement-specs/SKILL.md"
+                "nrelab/common-skills:.agents/skills/implement-specs/SKILL.md"
             ),
             "implement-specs",
         )
@@ -50,11 +50,11 @@ class SkillResolutionTest(unittest.TestCase):
             )
             self.assertEqual(
                 skill_spec("implement-specs"),
-                "warpdotdev/common-skills:.agents/skills/implement-specs/SKILL.md",
+                "nrelab/common-skills:.agents/skills/implement-specs/SKILL.md",
             )
             self.assertEqual(
                 skill_spec("check-impl-against-spec"),
-                "warpdotdev/common-skills:.agents/skills/check-impl-against-spec/SKILL.md",
+                "nrelab/common-skills:.agents/skills/check-impl-against-spec/SKILL.md",
             )
 
     def test_local_skill_resolution_uses_workflow_repo_without_github_actions_env(self) -> None:
@@ -63,7 +63,7 @@ class SkillResolutionTest(unittest.TestCase):
             _write_skill(workflow_root, "implement-issue")
 
             with patch.dict(os.environ, {}, clear=True), patch(
-                "oz.oz_client._workflow_code_root",
+                "cognix.cognix_client._workflow_code_root",
                 return_value=workflow_root,
             ):
                 self.assertEqual(
@@ -72,7 +72,7 @@ class SkillResolutionTest(unittest.TestCase):
                 )
                 self.assertEqual(
                     skill_spec("implement-issue"),
-                    "warpdotdev/oz-for-oss:.agents/skills/implement-issue/SKILL.md",
+                    "nrelab/cognix-for-oss:.agents/skills/implement-issue/SKILL.md",
                 )
 
     def test_github_actions_env_vars_do_not_override_workflow_skill(self) -> None:
@@ -90,7 +90,7 @@ class SkillResolutionTest(unittest.TestCase):
                 },
                 clear=True,
             ), patch(
-                "oz.oz_client._workflow_code_root",
+                "cognix.cognix_client._workflow_code_root",
                 return_value=workflow_root,
             ):
                 self.assertEqual(
@@ -99,7 +99,7 @@ class SkillResolutionTest(unittest.TestCase):
                 )
                 self.assertEqual(
                     skill_spec("implement-issue"),
-                    "warpdotdev/oz-for-oss:.agents/skills/implement-issue/SKILL.md",
+                    "nrelab/cognix-for-oss:.agents/skills/implement-issue/SKILL.md",
                 )
 
     def test_workflow_code_repository_env_var_selects_skill_repo(self) -> None:
@@ -109,15 +109,15 @@ class SkillResolutionTest(unittest.TestCase):
 
             with patch.dict(
                 os.environ,
-                {"WORKFLOW_CODE_REPOSITORY": "forks/oz-for-oss"},
+                {"WORKFLOW_CODE_REPOSITORY": "forks/cognix-for-oss"},
                 clear=True,
             ), patch(
-                "oz.oz_client._workflow_code_root",
+                "cognix.cognix_client._workflow_code_root",
                 return_value=workflow_root,
             ):
                 self.assertEqual(
                     skill_spec("implement-issue"),
-                    "forks/oz-for-oss:.agents/skills/implement-issue/SKILL.md",
+                    "forks/cognix-for-oss:.agents/skills/implement-issue/SKILL.md",
                 )
 
     def test_common_skills_repository_env_var_selects_common_skill_repo(self) -> None:
@@ -138,7 +138,7 @@ class _FakeAgent:
 
     def run(self, **kwargs: Any) -> Any:
         self.calls.append(kwargs)
-        return SimpleNamespace(run_id="oz-run-1")
+        return SimpleNamespace(run_id="cognix-run-1")
 
 
 class _FakeClient:
@@ -163,7 +163,7 @@ class DispatchRunAttachmentTest(unittest.TestCase):
             client=client,  # type: ignore[arg-type]
         )
 
-        self.assertEqual(response.run_id, "oz-run-1")
+        self.assertEqual(response.run_id, "cognix-run-1")
         self.assertEqual(client.agent.calls[0]["attachments"], (attachment,))
 
     def test_dispatch_run_omits_attachments_when_empty(self) -> None:
@@ -185,8 +185,8 @@ class BuildAgentConfigComputerUseTest(unittest.TestCase):
     """Computer use is an opt-in, env-gated per-run capability (REMOTE-2280).
 
     ``build_agent_config`` must omit ``computer_use_enabled`` by default so the
-    OSS template never silently requires the warp-xvfb-sidecar, and must set it
-    to ``True`` only when ``WARP_COMPUTER_USE_ENABLED`` is truthy.
+    OSS template never silently requires the cognix-xvfb-sidecar, and must set it
+    to ``True`` only when ``COGNIX_COMPUTER_USE_ENABLED`` is truthy.
     """
 
     def _build(self, env: dict[str, str]) -> dict[str, Any]:
@@ -198,7 +198,7 @@ class BuildAgentConfigComputerUseTest(unittest.TestCase):
             )
 
     def test_omits_computer_use_enabled_by_default(self) -> None:
-        config = self._build({"WARP_ENVIRONMENT_ID": "env-1"})
+        config = self._build({"COGNIX_ENVIRONMENT_ID": "env-1"})
         self.assertEqual(config["environment_id"], "env-1")
         self.assertEqual(config["name"], "review-pull-request")
         self.assertNotIn("computer_use_enabled", config)
@@ -206,8 +206,8 @@ class BuildAgentConfigComputerUseTest(unittest.TestCase):
     def test_sets_computer_use_enabled_when_flag_is_truthy(self) -> None:
         config = self._build(
             {
-                "WARP_ENVIRONMENT_ID": "env-1",
-                "WARP_COMPUTER_USE_ENABLED": "true",
+                "COGNIX_ENVIRONMENT_ID": "env-1",
+                "COGNIX_COMPUTER_USE_ENABLED": "true",
             }
         )
         self.assertIs(config["computer_use_enabled"], True)
@@ -216,8 +216,8 @@ class BuildAgentConfigComputerUseTest(unittest.TestCase):
         for value in ("1", "true", "TRUE"):
             config = self._build(
                 {
-                    "WARP_ENVIRONMENT_ID": "env-1",
-                    "WARP_COMPUTER_USE_ENABLED": value,
+                    "COGNIX_ENVIRONMENT_ID": "env-1",
+                    "COGNIX_COMPUTER_USE_ENABLED": value,
                 }
             )
             self.assertIs(
@@ -228,8 +228,8 @@ class BuildAgentConfigComputerUseTest(unittest.TestCase):
         for value in ("0", "false", "yes", "on", "garbage", ""):
             config = self._build(
                 {
-                    "WARP_ENVIRONMENT_ID": "env-1",
-                    "WARP_COMPUTER_USE_ENABLED": value,
+                    "COGNIX_ENVIRONMENT_ID": "env-1",
+                    "COGNIX_COMPUTER_USE_ENABLED": value,
                 }
             )
             self.assertNotIn(

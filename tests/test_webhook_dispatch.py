@@ -6,7 +6,7 @@ calls ``evaluate_route`` to turn a route decision into a
 returns 202 with the resulting run id.
 
 The tests stub the builder registry, runner, config factory, and store
-so we can exercise the wiring without GitHub or oz-agent SDKs.
+so we can exercise the wiring without GitHub or cognix-agent SDKs.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from core.routing import (
 )
 from core.signatures import expected_signature
 from core.state import InMemoryStateStore
-from oz.attachments import text_attachment
+from cognix.attachments import text_attachment
 
 
 _SECRET = "shared-test-secret"
@@ -78,7 +78,7 @@ class DispatchPathTest(unittest.TestCase):
 
         def runner(**kwargs: Any) -> Any:
             runner_calls.append(kwargs)
-            return SimpleNamespace(run_id="oz-run-1")
+            return SimpleNamespace(run_id="cognix-run-1")
 
         config_factory_calls: list[tuple[str, str]] = []
 
@@ -100,7 +100,7 @@ class DispatchPathTest(unittest.TestCase):
         self.assertEqual(response.status, 202)
         self.assertEqual(response.body["workflow"], WORKFLOW_REVIEW_PR)
         self.assertTrue(response.body["dispatched"])
-        self.assertEqual(response.body["run_id"], "oz-run-1")
+        self.assertEqual(response.body["run_id"], "cognix-run-1")
         self.assertEqual(len(runner_calls), 1)
 
     def test_dispatches_request_attachments(self) -> None:
@@ -127,7 +127,7 @@ class DispatchPathTest(unittest.TestCase):
 
         def runner(**kwargs: Any) -> Any:
             runner_calls.append(kwargs)
-            return SimpleNamespace(run_id="oz-run-attachments")
+            return SimpleNamespace(run_id="cognix-run-attachments")
 
         response = process_webhook_request(
             body=body,
@@ -142,7 +142,7 @@ class DispatchPathTest(unittest.TestCase):
         )
 
         self.assertEqual(response.status, 202)
-        self.assertEqual(response.body["run_id"], "oz-run-attachments")
+        self.assertEqual(response.body["run_id"], "cognix-run-attachments")
         self.assertEqual(runner_calls[0]["attachments"], (attachment,))
 
     def test_returns_202_dispatched_false_when_no_builder_registered(self) -> None:
@@ -198,7 +198,7 @@ class DispatchPathTest(unittest.TestCase):
             )
 
         def exploding_runner(**_: Any) -> Any:
-            raise RuntimeError("oz down")
+            raise RuntimeError("cognix down")
 
         response = process_webhook_request(
             body=body,
@@ -237,7 +237,7 @@ class DispatchPathTest(unittest.TestCase):
 
 
 class IssueTriageRouteConfigTest(unittest.TestCase):
-    def _payload(self, *, login: str = "warp-dev-github-integration[bot]") -> dict[str, Any]:
+    def _payload(self, *, login: str = "cognix-dev-github-integration[bot]") -> dict[str, Any]:
         return {
             "action": "opened",
             "repository": {"full_name": "acme/widgets"},
@@ -266,8 +266,8 @@ class IssueTriageRouteConfigTest(unittest.TestCase):
                 payload_subset={"issue_number": 42},
             )
 
-        loader = MagicMock(return_value=["warp-dev-github-integration[bot]"])
-        runner = MagicMock(return_value=SimpleNamespace(run_id="oz-run-triage"))
+        loader = MagicMock(return_value=["cognix-dev-github-integration[bot]"])
+        runner = MagicMock(return_value=SimpleNamespace(run_id="cognix-run-triage"))
 
         response = process_webhook_request(
             body=body,
@@ -285,7 +285,7 @@ class IssueTriageRouteConfigTest(unittest.TestCase):
         self.assertEqual(response.status, 202)
         self.assertEqual(response.body["workflow"], WORKFLOW_TRIAGE_NEW_ISSUES)
         self.assertTrue(response.body["dispatched"])
-        self.assertEqual(response.body["run_id"], "oz-run-triage")
+        self.assertEqual(response.body["run_id"], "cognix-run-triage")
         loader.assert_called_once()
         runner.assert_called_once()
 
@@ -326,7 +326,7 @@ class SynchronousPlanApprovedPathTest(unittest.TestCase):
                 "number": 121,
                 "state": "open",
                 "draft": False,
-                "head": {"ref": "oz-agent/spec-issue-91"},
+                "head": {"ref": "cognix-agent/spec-issue-91"},
                 "base": {"ref": "main"},
                 "user": {"login": "alice", "type": "User"},
             },
@@ -389,7 +389,7 @@ class SynchronousPlanApprovedPathTest(unittest.TestCase):
             prompt="prompt body",
             payload_subset={"issue_number": 91, "linked_issue_number": 91},
         )
-        runner = MagicMock(return_value=SimpleNamespace(run_id="oz-run-pa"))
+        runner = MagicMock(return_value=SimpleNamespace(run_id="cognix-run-pa"))
 
         def sync_plan_approved(_payload: Mapping[str, Any]) -> dict[str, Any] | None:
             return None
@@ -408,7 +408,7 @@ class SynchronousPlanApprovedPathTest(unittest.TestCase):
         )
         self.assertEqual(response.status, 202)
         self.assertTrue(response.body["dispatched"])
-        self.assertEqual(response.body["run_id"], "oz-run-pa")
+        self.assertEqual(response.body["run_id"], "cognix-run-pa")
         builder.assert_called_once()
         runner.assert_called_once()
 

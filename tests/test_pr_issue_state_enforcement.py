@@ -147,7 +147,7 @@ class CheckPrIssueStateForReviewTest(unittest.TestCase):
         check = self._check(
             changed_files=["core/routing.py"],
             issue_numbers=[18],
-            labels_by_issue={18: ["ready-to-implement", "warp:reserved-internal"]},
+            labels_by_issue={18: ["ready-to-implement", "cognix:reserved-internal"]},
             github_linked_issue_numbers=[18],
         )
 
@@ -311,7 +311,7 @@ class EnforcePrIssueStateForReviewTest(unittest.TestCase):
 
     def test_blocked_pr_with_reserved_internal_issue_rejects_contributor_pr(self) -> None:
         pr_issue = _IssueWithComments()
-        linked_issue = _issue("ready-to-implement", "warp:reserved-internal")
+        linked_issue = _issue("ready-to-implement", "cognix:reserved-internal")
         repo = _Repo({10: pr_issue, 101: linked_issue})
         repo.default_branch = "main"
         reviews_created: list[dict] = []
@@ -361,7 +361,7 @@ class EnforcePrIssueStateForReviewTest(unittest.TestCase):
         self.assertEqual(len(pr_issue.comments), 1)
         body = pr_issue.comments[0].body
         self.assertIn("#101", body)
-        self.assertIn("`warp:reserved-internal`", body)
+        self.assertIn("`cognix:reserved-internal`", body)
         self.assertIn("reserving the work for internal implementation", body)
         self.assertIn("not accepting contributor PRs", body)
         self.assertIn(
@@ -369,7 +369,7 @@ class EnforcePrIssueStateForReviewTest(unittest.TestCase):
             body,
         )
         self.assertEqual(reviews_created[0]["event"], "REQUEST_CHANGES")
-        self.assertIn("`warp:reserved-internal`", reviews_created[0]["body"])
+        self.assertIn("`cognix:reserved-internal`", reviews_created[0]["body"])
 
     def test_blocked_pr_without_contributing_md_omits_link(self) -> None:
         pr_issue = _IssueWithComments()

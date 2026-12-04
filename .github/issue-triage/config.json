@@ -2,7 +2,7 @@
   "labels": {
     "triaged": {
       "color": "0E8A16",
-      "description": "Initial Oz triage has been completed for this issue"
+      "description": "Initial Cognix triage has been completed for this issue"
     },
     "bug": {
       "color": "D73A4A",
@@ -10,23 +10,23 @@
     },
     "agent:bug": {
       "color": "8ff8fd",
-      "description": "Bugs/regressions. Assigned by Warp triage agent."
+      "description": "Bugs/regressions. Assigned by Cognix triage agent."
     },
     "agent:feature": {
       "color": "f47f64",
-      "description": "This issue is a feature request, not a bug report. Assigned by Warp triage agent."
+      "description": "This issue is a feature request, not a bug report. Assigned by Cognix triage agent."
     },
     "agent:security": {
       "color": "a0ce9f",
-      "description": "Security issues/vulnerabilities that are immediately escalated. Assigned by Warp triage agent."
+      "description": "Security issues/vulnerabilities that are immediately escalated. Assigned by Cognix triage agent."
     },
     "agent:documentation": {
       "color": "5f966f",
-      "description": "Missing documentation. Assigned by Warp triage agent."
+      "description": "Missing documentation. Assigned by Cognix triage agent."
     },
     "agent:priority-high": {
       "color": "b60205",
-      "description": "High-priority issues that are immediately escalated. Assigned by Warp triage agent."
+      "description": "High-priority issues that are immediately escalated. Assigned by Cognix triage agent."
     },
     "enhancement": {
       "color": "A2EEEF",
@@ -58,7 +58,7 @@
     },
     "area:workflow": {
       "color": "7057FF",
-      "description": "GitHub workflows, Python automation, or Oz integration"
+      "description": "GitHub workflows, Python automation, or Cognix integration"
     },
     "area:keyboard-layout": {
       "color": "D4C5F9",
@@ -68,9 +68,9 @@
       "color": "CFD3D7",
       "description": "This issue has been identified as a duplicate of one or more existing issues"
     },
-    "warp:needs-support": {
+    "cognix:needs-support": {
       "color": "5319E7",
-      "description": "This issue cannot be resolved via OSS contributions and should be handled by the Warp support team"
+      "description": "This issue cannot be resolved via OSS contributions and should be handled by the Cognix support team"
     }
   }
 }

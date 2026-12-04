@@ -34,8 +34,8 @@ def _ensure_module(name: str) -> ModuleType:
         if sub not in sys.modules:
             sys.modules[sub] = ModuleType(sub)
     module = ModuleType(name)
-    if name == "oz":
-        module.__path__ = [str(Path(__file__).resolve().parent.parent / "oz")]  # type: ignore[attr-defined]
+    if name == "cognix":
+        module.__path__ = [str(Path(__file__).resolve().parent.parent / "cognix")]  # type: ignore[attr-defined]
     sys.modules[name] = module
     return module
 
@@ -53,9 +53,9 @@ class _BuilderTestBase(unittest.TestCase):
             "workflows.triage_new_issues",
             "workflows.create_spec_from_issue",
             "workflows.create_implementation_from_issue",
-            "oz",
-            "oz.agent_workflow",
-            "oz.helpers",
+            "cognix",
+            "cognix.agent_workflow",
+            "cognix.helpers",
         ]
         self._original_modules = {
             key: sys.modules.get(key) for key in self._module_keys
@@ -65,9 +65,9 @@ class _BuilderTestBase(unittest.TestCase):
         # avoid pulling PyGithub into the test path. Stub the helper
         # module so each test can drive the lifecycle without going
         # through the production helper.
-        oz = _ensure_module("oz")
-        helpers = _ensure_module("oz.helpers")
-        oz.helpers = helpers  # type: ignore[attr-defined]
+        cognix = _ensure_module("cognix")
+        helpers = _ensure_module("cognix.helpers")
+        cognix.helpers = helpers  # type: ignore[attr-defined]
         self.progress_instances: list[MagicMock] = []
 
         def _progress_factory(*args: Any, **kwargs: Any) -> MagicMock:
@@ -104,18 +104,18 @@ class _BuilderTestBase(unittest.TestCase):
         self.assertNotIn("progress_run_id", request.payload_subset)
         self.assertIsNotNone(request.on_dispatched)
         before_count = len(self.progress_instances)
-        updates = request.on_dispatched("oz-run-123")
+        updates = request.on_dispatched("cognix-run-123")
         self.assertEqual(updates, {"progress_comment_id": 4242})
         self.assertEqual(len(self.progress_instances), before_count + 1)
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         self.assertEqual(
             helpers.WorkflowProgressComment.call_args.kwargs["run_id"],  # type: ignore[attr-defined]
-            "oz-run-123",
+            "cognix-run-123",
         )
         progress = self.progress_instances[-1]
         if expect_existing_comment_update:
             progress.start.assert_not_called()
-            progress.record_oz_run_id.assert_called_once_with("oz-run-123")
+            progress.record_cognix_run_id.assert_called_once_with("cognix-run-123")
         elif start_line is not None:
             progress.start.assert_called_once_with(start_line)
         elif expect_start:
@@ -146,7 +146,7 @@ class BuildReviewRequestTest(_BuilderTestBase):
                 "pr_title": "feat: add retry",
                 "pr_body": "body",
                 "base_branch": "main",
-                "head_branch": "oz-agent/feature",
+                "head_branch": "cognix-agent/feature",
                 "trigger_source": "pull_request",
                 "requester": "alice",
                 "focus_line": "Perform a general review.",
@@ -182,7 +182,7 @@ class BuildReviewRequestTest(_BuilderTestBase):
             "sender": {"login": "alice"},
         }
 
-    def _explicit_review_payload(self, body: str = "/warp-agent-review") -> dict[str, Any]:
+    def _explicit_review_payload(self, body: str = "/cognix-agent-review") -> dict[str, Any]:
         return {
             "action": "created",
             "repository": {"full_name": "acme/widgets"},
@@ -222,10 +222,10 @@ class BuildReviewRequestTest(_BuilderTestBase):
         """Simulate a bot-authored review progress comment."""
         return SimpleNamespace(
             body=(
-                f'<!-- oz-agent-metadata: {{"type":"issue-status","workflow":"review-pull-request"'
+                f'<!-- cognix-agent-metadata: {{"type":"issue-status","workflow":"review-pull-request"'
                 f',"issue":42,"run_id":"{run_id}"}} -->'
             ),
-            user=SimpleNamespace(login="oz-for-oss[bot]", type="Bot"),
+            user=SimpleNamespace(login="cognix-for-oss[bot]", type="Bot"),
             created_at=created_at if created_at is not None else datetime.now(timezone.utc),
         )
 
@@ -265,15 +265,15 @@ class BuildReviewRequestTest(_BuilderTestBase):
         self.assertEqual(request.payload_subset["pr_number"], 42)
         self.assertIn("pr_diff_text", request.payload_subset)
         # ReviewWorkflow fetches both the consuming repo and the
-        # ownership repo (warpdotdev/warp-ownership) via the same
+        # ownership repo (nrelab/cognix-ownership) via the same
         # payload-keyed client; both lookups should resolve through
         # the single ``github_client.get_repo`` mock.
         get_repo_targets = [
             call.args[0] for call in github_client.get_repo.call_args_list
         ]
         self.assertIn("acme/widgets", get_repo_targets)
-        self.assertIn("warpdotdev/warp-ownership", get_repo_targets)
-        # Progress is created after the Oz run id is available.
+        self.assertIn("nrelab/cognix-ownership", get_repo_targets)
+        # Progress is created after the Cognix run id is available.
         self.assertEqual(len(self.progress_instances), 0)
         self.assert_deferred_progress(request)
 
@@ -317,7 +317,7 @@ class BuildReviewRequestTest(_BuilderTestBase):
         # Advisory comment must be posted when the daily limit is reached.
         repo.get_issue.assert_called_with(42)
         advisory_body: str = repo.get_issue.return_value.create_comment.call_args[0][0]
-        self.assertIn("last `/warp-agent-review`", advisory_body)
+        self.assertIn("last `/cognix-agent-review`", advisory_body)
         self.assertIn("24-hour window", advisory_body)
 
     def test_skips_review_when_issue_state_enforcement_blocks(self) -> None:
@@ -370,20 +370,20 @@ class BuildReviewRequestTest(_BuilderTestBase):
         # Blocked comment must be posted when the limit is exceeded.
         repo.get_issue.assert_called_with(42)
         blocked_body: str = repo.get_issue.return_value.create_comment.call_args[0][0]
-        self.assertIn("all 5 `/warp-agent-review` slots", blocked_body)
+        self.assertIn("all 5 `/cognix-agent-review` slots", blocked_body)
         self.assertIn("24-hour window", blocked_body)
 
     def test_only_bot_progress_comments_count_toward_limit(self) -> None:
         from core.builders import build_review_request
 
-        # 3 bot progress comments count; user /warp-agent-review commands
+        # 3 bot progress comments count; user /cognix-agent-review commands
         # and enforcement comments do not.
         enforcement_comment = SimpleNamespace(
             body=(
-                '<!-- oz-agent-metadata: {"type":"issue-status","workflow":"review-pull-request"'
+                '<!-- cognix-agent-metadata: {"type":"issue-status","workflow":"review-pull-request"'
                 ',"issue":42,"run_id":"pr-issue-state-enforcement"} -->'
             ),
-            user=SimpleNamespace(login="oz-for-oss[bot]", type="Bot"),
+            user=SimpleNamespace(login="cognix-for-oss[bot]", type="Bot"),
             created_at=datetime.now(timezone.utc),
         )
         github_client, repo, pr = self._github_client_with_review_comments(
@@ -392,7 +392,7 @@ class BuildReviewRequestTest(_BuilderTestBase):
                 self._bot_progress_comment(),
                 self._bot_progress_comment(),
                 enforcement_comment,
-                self._review_comment("/warp-agent-review from user alice"),
+                self._review_comment("/cognix-agent-review from user alice"),
             ],
         )
 
@@ -438,7 +438,7 @@ class BuildReviewRequestTest(_BuilderTestBase):
         # posted but review proceeds.
         self.assertIsNotNone(request)
         advisory_body: str = repo.get_issue.return_value.create_comment.call_args[0][0]
-        self.assertIn("last `/warp-agent-review`", advisory_body)
+        self.assertIn("last `/cognix-agent-review`", advisory_body)
         review_module = sys.modules["workflows.review_pr"]
         review_module.gather_review_context.assert_called_once()  # type: ignore[attr-defined]
 
@@ -477,7 +477,7 @@ class BuildRespondRequestTest(_BuilderTestBase):
                 "owner": "acme",
                 "repo": "widgets",
                 "pr_number": 7,
-                "head_branch": "oz-agent/feature",
+                "head_branch": "cognix-agent/feature",
                 "base_branch": "main",
                 "pr_title": "feat: add",
                 "requester": "alice",
@@ -522,7 +522,7 @@ class BuildRespondRequestTest(_BuilderTestBase):
         self.assertEqual(request.payload_subset["trigger_comment_id"], 999)
         # The builder consumed the existing PR handle to gather context.
         repo.get_pull.assert_called_once_with(7)
-        # Progress lifecycle is deferred until the Oz run id is known.
+        # Progress lifecycle is deferred until the Cognix run id is known.
         self.assertEqual(len(self.progress_instances), 0)
         self.assert_deferred_progress(request, start_line="I'm starting")
 
@@ -725,7 +725,7 @@ class BuildVerifyRequestTest(_BuilderTestBase):
             "repository": {"full_name": "acme/widgets"},
             "installation": {"id": 5},
             "issue": {"number": 11, "pull_request": {}},
-            "comment": {"id": 555, "user": {"login": "alice"}, "body": "/oz-verify"},
+            "comment": {"id": 555, "user": {"login": "alice"}, "body": "/cognix-verify"},
         }
 
         request = build_verify_request(
@@ -829,8 +829,8 @@ class BuildPlanApprovedRequestTest(_BuilderTestBase):
                 "requester": "alice",
                 "issue_title": "Add retry",
                 "issue_labels": ["ready-to-implement"],
-                "issue_assignees": ["oz-agent"],
-                "target_branch": "oz-agent/spec-issue-91",
+                "issue_assignees": ["cognix-agent"],
+                "target_branch": "cognix-agent/spec-issue-91",
                 "default_branch": "main",
                 "spec_context_source": "approved-pr",
                 "selected_spec_pr_number": 121,
@@ -851,7 +851,7 @@ class BuildPlanApprovedRequestTest(_BuilderTestBase):
         impl_module.build_create_implementation_prompt_for_dispatch = MagicMock(  # type: ignore[attr-defined]
             return_value="PLAN_APPROVED_IMPL_PROMPT"
         )
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.resolve_issue_number_for_pr = MagicMock(  # type: ignore[attr-defined]
             return_value=91
         )
@@ -865,7 +865,7 @@ class BuildPlanApprovedRequestTest(_BuilderTestBase):
             "pull_request": {
                 "number": 121,
                 "state": "open",
-                "head": {"ref": "oz-agent/spec-issue-91"},
+                "head": {"ref": "cognix-agent/spec-issue-91"},
                 "base": {"ref": "main"},
                 "user": {"login": "alice", "type": "User"},
             },
@@ -908,7 +908,7 @@ class BuildPlanApprovedRequestTest(_BuilderTestBase):
         )
         # The builder reuses the stashed linked_issue_number rather
         # than re-resolving the PR association.
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.resolve_issue_number_for_pr.assert_not_called()  # type: ignore[attr-defined]
 
     def test_falls_back_to_resolving_when_linked_issue_missing(self) -> None:
@@ -929,7 +929,7 @@ class BuildPlanApprovedRequestTest(_BuilderTestBase):
             workspace_path=Path("/tmp/ws"),
         )
         self.assertEqual(request.payload_subset["issue_number"], 91)
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.resolve_issue_number_for_pr.assert_called_once()  # type: ignore[attr-defined]
 
     def test_raises_when_linked_issue_cannot_be_resolved(self) -> None:
@@ -941,7 +941,7 @@ class BuildPlanApprovedRequestTest(_BuilderTestBase):
         pr_obj = MagicMock(name="pr")
         pr_obj.get_files.return_value = []
         repo_handle.get_pull.return_value = pr_obj
-        helpers = sys.modules["oz.helpers"]
+        helpers = sys.modules["cognix.helpers"]
         helpers.resolve_issue_number_for_pr = MagicMock(return_value=None)  # type: ignore[attr-defined]
 
         with self.assertRaises(ValueError):

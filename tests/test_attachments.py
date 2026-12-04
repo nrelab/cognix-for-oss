@@ -5,7 +5,7 @@ import unittest
 
 from . import conftest  # noqa: F401
 
-from oz.attachments import DEFAULT_TEXT_ATTACHMENT_MIME_TYPE, text_attachment
+from cognix.attachments import DEFAULT_TEXT_ATTACHMENT_MIME_TYPE, text_attachment
 
 
 class TextAttachmentTest(unittest.TestCase):

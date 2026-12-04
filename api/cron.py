@@ -2,7 +2,7 @@
 
 Vercel cron triggers hit ``/api/cron`` on the schedule defined in
 ``vercel.json``. The handler reads in-flight run state from KV, polls
-the Oz API for terminal status, and applies the result back to GitHub
+the Cognix API for terminal status, and applies the result back to GitHub
 via the registered :class:`~control_plane.core.poll_runs.WorkflowHandlers`.
 
 The handler registers concrete result appliers for the live
@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 
 def _allow_unauthenticated_cron() -> bool:
-    raw = os.environ.get("OZ_ALLOW_UNAUTHENTICATED_CRON", "").strip().lower()
+    raw = os.environ.get("COGNIX_ALLOW_UNAUTHENTICATED_CRON", "").strip().lower()
     return raw in {"1", "true", "yes", "local"}
 
 
@@ -44,7 +44,7 @@ def _resolve_cron_secret() -> str | None:
     header that matches the project's ``CRON_SECRET`` env var. The secret
     is required by default so a misconfigured production deployment does
     not expose the run-draining endpoint. Local development can opt out
-    explicitly with ``OZ_ALLOW_UNAUTHENTICATED_CRON=true``.
+    explicitly with ``COGNIX_ALLOW_UNAUTHENTICATED_CRON=true``.
     """
     secret = os.environ.get("CRON_SECRET", "").strip()
     if secret:
@@ -53,7 +53,7 @@ def _resolve_cron_secret() -> str | None:
         return None
     raise RuntimeError(
         "CRON_SECRET is required for /api/cron. Set "
-        "OZ_ALLOW_UNAUTHENTICATED_CRON=true only for local development."
+        "COGNIX_ALLOW_UNAUTHENTICATED_CRON=true only for local development."
     )
 
 
@@ -121,7 +121,7 @@ def build_workflow_handlers() -> Mapping[str, WorkflowHandlers]:
     installation token per drain so a stale token does not poison
     multiple ticks. Imported lazily so the unit-test path (which
     exercises :func:`run_cron_tick` with stubbed handlers) does not
-    need the GitHub or oz-agent SDK on PYTHONPATH.
+    need the GitHub or cognix-agent SDK on PYTHONPATH.
     """
     from core.github_app import fetch_installation_token  # type: ignore[import-not-found]
     from core.handlers import build_handler_registry  # type: ignore[import-not-found]
@@ -129,8 +129,8 @@ def build_workflow_handlers() -> Mapping[str, WorkflowHandlers]:
     import httpx
     from github import Auth, Github
 
-    app_id = os.environ["OZ_GITHUB_APP_ID"]
-    private_key = os.environ["OZ_GITHUB_APP_PRIVATE_KEY"]
+    app_id = os.environ["COGNIX_GITHUB_APP_ID"]
+    private_key = os.environ["COGNIX_GITHUB_APP_PRIVATE_KEY"]
     api_base = os.environ.get("GITHUB_API_BASE_URL", "https://api.github.com")
 
     class _HttpxClient:
@@ -222,7 +222,7 @@ def _summarize(outcomes: list[DrainOutcome]) -> dict[str, Any]:
 
 
 class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this exact symbol name.
-    server_version = "OzForOSSCron/1.0"
+    server_version = "CognixForOSSCron/1.0"
 
     def do_GET(self) -> None:  # noqa: N802 - signature comes from BaseHTTPRequestHandler.
         try:
@@ -238,21 +238,21 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this exac
                 return
         try:
             store = build_state_store()
-            from oz_agent_sdk import OzAPI  # type: ignore[import-not-found]
+            from cognix_agent_sdk import CognixAPI  # type: ignore[import-not-found]
 
-            client = OzAPI(
-                api_key=os.environ["WARP_API_KEY"],
-                base_url=os.environ["WARP_API_BASE_URL"],
+            client = CognixAPI(
+                api_key=os.environ["COGNIX_API_KEY"],
+                base_url=os.environ["COGNIX_API_BASE_URL"],
             )
             outcomes = run_cron_tick(
                 store=store,
                 retriever=client.agent.runs,
                 max_attempts=_optional_positive_int_env(
-                    "OZ_IN_FLIGHT_MAX_ATTEMPTS",
+                    "COGNIX_IN_FLIGHT_MAX_ATTEMPTS",
                     DEFAULT_MAX_IN_FLIGHT_ATTEMPTS,
                 ),
                 max_age_seconds=_optional_positive_int_env(
-                    "OZ_IN_FLIGHT_MAX_AGE_SECONDS",
+                    "COGNIX_IN_FLIGHT_MAX_AGE_SECONDS",
                     DEFAULT_MAX_IN_FLIGHT_AGE_SECONDS,
                 ),
             )

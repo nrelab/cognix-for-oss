@@ -5,7 +5,7 @@ The webhook handler invokes :func:`apply_plan_approved_sync` whenever a
 The helper:
 
 1. Confirms the PR is open and is a spec PR (head branch matches the
-   ``oz-agent/spec-issue-{N}`` pattern, or every changed file lives
+   ``cognix-agent/spec-issue-{N}`` pattern, or every changed file lives
    under ``specs/``).
 2. Resolves the linked issue via ``resolve_issue_number_for_pr``.
 3. Posts the "spec approved in PR #N" comment on the linked issue
@@ -14,7 +14,7 @@ The helper:
 4. Removes the ``ready-to-spec`` label from the linked issue if
    present.
 5. Decides whether the linked issue is ready for implementation
-   (``ready-to-implement`` plus an ``oz-agent`` assignee) and either
+   (``ready-to-implement`` plus an ``cognix-agent`` assignee) and either
    returns a structured outcome (no implementation needed) or returns
    ``None`` to signal "fall through to the cloud-agent dispatch path".
 
@@ -32,7 +32,7 @@ from typing import Any, Mapping
 
 from github.Repository import Repository
 
-from oz.helpers import (
+from cognix.helpers import (
     _workflow_metadata_prefix,
     comment_metadata,
     is_spec_only_pr,
@@ -45,7 +45,7 @@ WORKFLOW_NAME = "plan-approved"
 PLAN_APPROVED_LABEL = "plan-approved"
 READY_TO_SPEC_LABEL = "ready-to-spec"
 READY_TO_IMPLEMENT_LABEL = "ready-to-implement"
-OZ_AGENT_LOGIN = "oz-agent"
+COGNIX_AGENT_LOGIN = "cognix-agent"
 
 _SPEC_BRANCH_PATTERN = re.compile(r"(?:^|/)spec-issue-\d+(?:$|[/-])")
 
@@ -54,7 +54,7 @@ def _is_spec_pr(pr_obj: Any, changed_files: list[str]) -> bool:
     """Return True when *pr_obj* looks like a spec PR.
 
     A PR qualifies when its head branch matches the agent's
-    ``oz-agent/spec-issue-{N}`` naming convention OR every changed
+    ``cognix-agent/spec-issue-{N}`` naming convention OR every changed
     file lives under ``specs/``. This keeps the plan-approved flow
     from firing on arbitrary non-spec PRs that merely reference an
     issue in their body.
@@ -89,7 +89,7 @@ def _existing_plan_approved_comment(
     """Return the prior plan-approved comment posted on *issue_handle*, if any.
 
     Idempotency is enforced via a workflow-scoped metadata marker:
-    each posted comment ends with ``<!-- oz-agent-metadata: ... -->``
+    each posted comment ends with ``<!-- cognix-agent-metadata: ... -->``
     whose JSON payload includes the workflow name and issue number.
     GitHub retries failed webhook deliveries, so the helper has to
     detect "we already commented on this PR's issue" without scanning
@@ -234,7 +234,7 @@ def apply_plan_approved_sync(
     }
     implementation_pending = (
         READY_TO_IMPLEMENT_LABEL in remaining_label_names
-        and OZ_AGENT_LOGIN in assignee_logins
+        and COGNIX_AGENT_LOGIN in assignee_logins
     )
 
     # Stash the resolved issue number so the dispatch builder can
@@ -259,7 +259,7 @@ def apply_plan_approved_sync(
 
 
 __all__ = [
-    "OZ_AGENT_LOGIN",
+    "COGNIX_AGENT_LOGIN",
     "PLAN_APPROVED_LABEL",
     "READY_TO_IMPLEMENT_LABEL",
     "READY_TO_SPEC_LABEL",

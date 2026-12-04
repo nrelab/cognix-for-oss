@@ -1,4 +1,4 @@
-"""Tests for the ``oz.ownership`` parser/loader helpers."""
+"""Tests for the ``cognix.ownership`` parser/loader helpers."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from github.GithubException import GithubException, UnknownObjectException
 
 from . import conftest  # noqa: F401
 
-from oz.ownership import (
+from cognix.ownership import (
     OwnershipArea,
     _parse_ownership_area_file,
     format_ownership_areas_for_prompt,
@@ -20,7 +20,7 @@ from oz.ownership import (
 
 
 # Real-shape markdown snippets taken directly from
-# warp-ownership/ownership-areas/app.md and platform.md so the parser is
+# cognix-ownership/ownership-areas/app.md and platform.md so the parser is
 # exercised against the format the consumers actually publish.
 APP_SNIPPET = """# App
 
@@ -45,9 +45,9 @@ PLATFORM_SNIPPET = """# Platform
 - **Owners**: @abhishekp106, @szgupta, @bnavetta
 - **Matches**: Session sharing, agent session sharing, session sharing server
 
-### Oz Webapp (NOT app.warp.dev)
+### Cognix Webapp (NOT app.cognix.dev)
 - **Owners**: @Legoben
-- **Matches**: Oz Webapp, oz.warp.dev, oz.staging.warp.dev
+- **Matches**: Cognix Webapp, cognix.cognix.dev, cognix.staging.cognix.dev
 """
 
 class ParseOwnershipAreaFileTest(unittest.TestCase):
@@ -74,7 +74,7 @@ class ParseOwnershipAreaFileTest(unittest.TestCase):
         )
         # Heading text with punctuation is preserved verbatim so the
         # apply step can match the agent's ``recommended_area`` exactly.
-        self.assertEqual(areas[1].name, "Oz Webapp (NOT app.warp.dev)")
+        self.assertEqual(areas[1].name, "Cognix Webapp (NOT app.cognix.dev)")
 
     def test_ignores_text_before_first_heading(self) -> None:
         text = "Some preamble\n\nAnd more text\n\n### Real Area\n- **Owners**: @alice\n- **Matches**: x\n"
@@ -100,7 +100,7 @@ class ParseOwnershipAreaFileTest(unittest.TestCase):
     def test_ignores_handles_inside_angle_bracketed_emails(self) -> None:
         text = (
             "### Area\n"
-            "- **Owners**: @alice <alice@warp.dev>, @bob <bob@warp.dev>\n"
+            "- **Owners**: @alice <alice@cognix.dev>, @bob <bob@cognix.dev>\n"
             "- **Matches**: x\n"
         )
         areas = _parse_ownership_area_file(text)
@@ -115,7 +115,7 @@ class LoadOwnershipAreasFromRepoTest(unittest.TestCase):
         file_contents: dict[str, str] | None = None,
     ) -> MagicMock:
         repo = MagicMock()
-        repo.full_name = "warpdotdev/warp-ownership"
+        repo.full_name = "nrelab/cognix-ownership"
 
         def get_contents(path: str) -> Any:
             if path == "ownership-areas":
@@ -156,7 +156,7 @@ class LoadOwnershipAreasFromRepoTest(unittest.TestCase):
                 "MCP (Model Context Protocol)",
                 "Grep tool call",
                 "Session Sharing",
-                "Oz Webapp (NOT app.warp.dev)",
+                "Cognix Webapp (NOT app.cognix.dev)",
             ],
         )
 
@@ -177,7 +177,7 @@ class LoadOwnershipAreasFromRepoTest(unittest.TestCase):
 
     def test_returns_empty_on_github_exception(self) -> None:
         repo = MagicMock()
-        repo.full_name = "warpdotdev/warp-ownership"
+        repo.full_name = "nrelab/cognix-ownership"
         repo.get_contents.side_effect = GithubException(500, {}, {})
         self.assertEqual(load_ownership_areas_from_repo(repo), [])
 
@@ -186,7 +186,7 @@ class LoadOwnershipAreasFromRepoTest(unittest.TestCase):
         # at a file rather than a directory; treat that as misconfigured
         # and return an empty list.
         repo = MagicMock()
-        repo.full_name = "warpdotdev/warp-ownership"
+        repo.full_name = "nrelab/cognix-ownership"
         repo.get_contents.return_value = MagicMock()
         self.assertEqual(load_ownership_areas_from_repo(repo), [])
 

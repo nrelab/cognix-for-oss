@@ -72,10 +72,10 @@ class WebhookResponse:
 
 
 def _resolve_secret() -> str:
-    secret = os.environ.get("OZ_GITHUB_WEBHOOK_SECRET", "").strip()
+    secret = os.environ.get("COGNIX_GITHUB_WEBHOOK_SECRET", "").strip()
     if not secret:
         raise RuntimeError(
-            "OZ_GITHUB_WEBHOOK_SECRET is not configured for this Vercel "
+            "COGNIX_GITHUB_WEBHOOK_SECRET is not configured for this Vercel "
             "deployment. Webhooks cannot be verified."
         )
     return secret
@@ -343,7 +343,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this exac
     :func:`process_webhook_request`.
     """
 
-    server_version = "OzForOSSWebhook/1.0"
+    server_version = "CognixForOSSWebhook/1.0"
 
     def do_POST(self) -> None:  # noqa: N802 - signature comes from BaseHTTPRequestHandler.
         try:
@@ -400,7 +400,7 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801 - Vercel requires this exac
 
 
 def _build_runtime_wiring(*, body: bytes) -> dict[str, Any]:
-    """Construct the production wiring (Oz SDK + KV + builders).
+    """Construct the production wiring (Cognix SDK + KV + builders).
 
     Built per request so the builder registry can reuse a GitHub
     client minted with the payload's installation id. Imported lazily
@@ -408,16 +408,16 @@ def _build_runtime_wiring(*, body: bytes) -> dict[str, Any]:
     :func:`process_webhook_request` with stubs) does not need any of
     these dependencies on PYTHONPATH.
     """
-    from oz_agent_sdk import OzAPI  # type: ignore[import-not-found]
+    from cognix_agent_sdk import CognixAPI  # type: ignore[import-not-found]
 
     from api.cron import build_state_store
     from core.builders import build_builder_registry
     from core.cancel_runs import cancel_in_flight_review_runs
     from core.github_app import fetch_installation_token
-    from oz.oz_client import (  # type: ignore[import-not-found]
+    from cognix.cognix_client import (  # type: ignore[import-not-found]
         build_agent_config,
     )
-    from oz.workflow_config import (  # type: ignore[import-not-found]
+    from cognix.workflow_config import (  # type: ignore[import-not-found]
         load_triage_bot_author_allowlist,
     )
     from workflows.announce_ready_issue import (  # type: ignore[import-not-found]
@@ -430,8 +430,8 @@ def _build_runtime_wiring(*, body: bytes) -> dict[str, Any]:
     import httpx
     from github import Auth, Github
 
-    app_id = os.environ["OZ_GITHUB_APP_ID"]
-    private_key = os.environ["OZ_GITHUB_APP_PRIVATE_KEY"]
+    app_id = os.environ["COGNIX_GITHUB_APP_ID"]
+    private_key = os.environ["COGNIX_GITHUB_APP_PRIVATE_KEY"]
     api_base = os.environ.get("GITHUB_API_BASE_URL", "https://api.github.com")
 
     class _HttpxClient:
@@ -484,9 +484,9 @@ def _build_runtime_wiring(*, body: bytes) -> dict[str, Any]:
         github_client_factory=_client_for_payload,
     )
 
-    sdk_client = OzAPI(
-        api_key=os.environ["WARP_API_KEY"],
-        base_url=os.environ["WARP_API_BASE_URL"],
+    sdk_client = CognixAPI(
+        api_key=os.environ["COGNIX_API_KEY"],
+        base_url=os.environ["COGNIX_API_BASE_URL"],
     )
 
     def runner(*, prompt, title, config, skill, team, attachments=None):

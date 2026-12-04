@@ -15,7 +15,7 @@ class CreateImplementationApplyTest(unittest.TestCase):
             "owner": "acme",
             "repo": "widgets",
             "issue_number": 12,
-            "target_branch": "oz-agent/implement-issue-12",
+            "target_branch": "cognix-agent/implement-issue-12",
             "default_branch": "main",
             "issue_title": "Add retries",
             "issue_labels": [],
@@ -34,7 +34,7 @@ class CreateImplementationApplyTest(unittest.TestCase):
         run_created_at = datetime(2026, 4, 30, 12, 0, tzinfo=timezone.utc)
         run = SimpleNamespace(run_id="run-1", created_at=run_created_at)
         metadata = {
-            "branch_name": "oz-agent/implement-issue-123",
+            "branch_name": "cognix-agent/implement-issue-123",
             "pr_title": "feat: add retries",
             "pr_summary": "Closes #12\n\nSummary",
         }
@@ -54,7 +54,7 @@ class CreateImplementationApplyTest(unittest.TestCase):
         branch_updated_since.assert_called_once()
         self.assertEqual(
             branch_updated_since.call_args.args[3],
-            "oz-agent/implement-issue-12",
+            "cognix-agent/implement-issue-12",
         )
 
     def test_accepts_delimiter_bounded_branch_override_and_uses_cushion(self) -> None:
@@ -66,7 +66,7 @@ class CreateImplementationApplyTest(unittest.TestCase):
         run_created_at = datetime(2026, 4, 30, 12, 0)
         run = SimpleNamespace(run_id="run-1", created_at=run_created_at)
         metadata = {
-            "branch_name": "oz-agent/implement-issue-12-add-retries",
+            "branch_name": "cognix-agent/implement-issue-12-add-retries",
             "pr_title": "feat: add retries",
             "pr_summary": "Closes #12\n\nSummary",
         }
@@ -86,7 +86,7 @@ class CreateImplementationApplyTest(unittest.TestCase):
         branch_updated_since.assert_called_once()
         self.assertEqual(
             branch_updated_since.call_args.args[3],
-            "oz-agent/implement-issue-12-add-retries",
+            "cognix-agent/implement-issue-12-add-retries",
         )
         self.assertEqual(
             branch_updated_since.call_args.kwargs["created_after"],
@@ -129,10 +129,10 @@ class CreateImplementationTriggeringCommentTest(unittest.TestCase):
             issue_number=12,
             issue_title="Add retries",
             issue_labels=["ready-to-implement"],
-            issue_assignees=["oz-agent"],
+            issue_assignees=["cognix-agent"],
             spec_context_text="Spec body",
             triggering_comment_text=comment,
-            target_branch="oz-agent/implement-issue-12",
+            target_branch="cognix-agent/implement-issue-12",
             default_branch="main",
             implement_specs_skill_path="a",
             spec_driven_implementation_skill_path="b",
@@ -162,7 +162,7 @@ class TriggeringCommentTrustLabelTest(unittest.TestCase):
         }
 
     def test_org_member_is_trusted(self) -> None:
-        from oz.helpers import triggering_comment_prompt_text
+        from cognix.helpers import triggering_comment_prompt_text
 
         self.assertEqual(
             triggering_comment_prompt_text(self._payload("MEMBER")),
@@ -171,7 +171,7 @@ class TriggeringCommentTrustLabelTest(unittest.TestCase):
         )
 
     def test_outside_contributor_is_unverified(self) -> None:
-        from oz.helpers import triggering_comment_prompt_text
+        from cognix.helpers import triggering_comment_prompt_text
 
         self.assertIn(
             "[association=CONTRIBUTOR, trust=UNVERIFIED]",
@@ -197,7 +197,7 @@ class CreateSpecApplyTest(unittest.TestCase):
                     "owner": "acme",
                     "repo": "widgets",
                     "issue_number": 12,
-                    "branch_name": "oz-agent/spec-issue-12",
+                    "branch_name": "cognix-agent/spec-issue-12",
                     "default_branch": "main",
                     "issue_title": "Add retries",
                     "requester": "alice",
@@ -300,14 +300,14 @@ class RespondToPrCommentApplyTest(unittest.TestCase):
                 "base_repo_full_name": "acme/widgets",
                 "branch_strategy": "fallback-pr-to-fork",
                 "agent_push_repo_full_name": "acme/widgets",
-                "agent_push_branch": "oz-agent/respond-pr-7",
+                "agent_push_branch": "cognix-agent/respond-pr-7",
                 "fallback_pr_base_repo_full_name": "contributor/widgets",
                 "fallback_pr_base_branch": "feature",
-                "fallback_pr_head": "acme:oz-agent/respond-pr-7",
+                "fallback_pr_head": "acme:cognix-agent/respond-pr-7",
             }
         )
         metadata = {
-            "branch_name": "oz-agent/respond-pr-7",
+            "branch_name": "cognix-agent/respond-pr-7",
             "pr_title": "fix: handle review feedback",
             "pr_summary": "Summary",
         }
@@ -330,16 +330,16 @@ class RespondToPrCommentApplyTest(unittest.TestCase):
 
         branch_updated_since.assert_called_once()
         self.assertIs(branch_updated_since.call_args.args[0], base_repo)
-        self.assertEqual(branch_updated_since.call_args.args[3], "oz-agent/respond-pr-7")
+        self.assertEqual(branch_updated_since.call_args.args[3], "cognix-agent/respond-pr-7")
         client.get_repo.assert_called_once_with("contributor/widgets")
         fork_repo.get_pulls.assert_called_once_with(
             state="open",
-            head="acme:oz-agent/respond-pr-7",
+            head="acme:cognix-agent/respond-pr-7",
             base="feature",
         )
         fork_repo.create_pull.assert_called_once_with(
             title="fix: handle review feedback",
-            head="acme:oz-agent/respond-pr-7",
+            head="acme:cognix-agent/respond-pr-7",
             base="feature",
             body="Summary",
             draft=False,
@@ -371,14 +371,14 @@ class RespondToPrCommentApplyTest(unittest.TestCase):
                 "base_repo_full_name": "acme/widgets",
                 "branch_strategy": "fallback-pr-to-fork",
                 "agent_push_repo_full_name": "acme/widgets",
-                "agent_push_branch": "oz-agent/respond-pr-7",
+                "agent_push_branch": "cognix-agent/respond-pr-7",
                 "fallback_pr_base_repo_full_name": "contributor/widgets",
                 "fallback_pr_base_branch": "feature",
-                "fallback_pr_head": "acme:oz-agent/respond-pr-7",
+                "fallback_pr_head": "acme:cognix-agent/respond-pr-7",
             }
         )
         metadata = {
-            "branch_name": "oz-agent/respond-pr-7",
+            "branch_name": "cognix-agent/respond-pr-7",
             "pr_title": "fix: handle review feedback",
             "pr_summary": "Updated summary",
         }
@@ -403,7 +403,7 @@ class RespondToPrCommentApplyTest(unittest.TestCase):
         client.get_repo.assert_called_once_with("contributor/widgets")
         fork_repo.get_pulls.assert_called_once_with(
             state="open",
-            head="acme:oz-agent/respond-pr-7",
+            head="acme:cognix-agent/respond-pr-7",
             base="feature",
         )
         fork_repo.create_pull.assert_not_called()
@@ -431,10 +431,10 @@ class RespondToPrCommentApplyTest(unittest.TestCase):
                 "base_repo_full_name": "acme/widgets",
                 "branch_strategy": "fallback-pr-to-fork",
                 "agent_push_repo_full_name": "acme/widgets",
-                "agent_push_branch": "oz-agent/respond-pr-7",
+                "agent_push_branch": "cognix-agent/respond-pr-7",
                 "fallback_pr_base_repo_full_name": "contributor/widgets",
                 "fallback_pr_base_branch": "feature",
-                "fallback_pr_head": "acme:oz-agent/respond-pr-7",
+                "fallback_pr_head": "acme:cognix-agent/respond-pr-7",
             }
         )
         metadata = {

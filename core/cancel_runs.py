@@ -2,7 +2,7 @@
 
 The webhook routes ``pull_request.closed`` to this fully-synchronous
 path. The helper scans the in-flight KV records for review runs that
-target the closed PR, cancels them via the Oz API, and deletes the KV
+target the closed PR, cancels them via the Cognix API, and deletes the KV
 record on success so the cron poller never treats the cancellation as
 a workflow failure. Cancel failures fail open: the record is left in
 place and the cron drains the run with today's semantics.

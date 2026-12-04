@@ -4,9 +4,9 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterable, cast
 
-from oz_agent_sdk import OzAPI
-from oz_agent_sdk.types import AgentRunParams, AmbientAgentConfigParam
-from oz_agent_sdk.types.agent import RunItem
+from cognix_agent_sdk import CognixAPI
+from cognix_agent_sdk.types import AgentRunParams, AmbientAgentConfigParam
+from cognix_agent_sdk.types.agent import RunItem
 from .attachments import SdkAttachment
 
 from core.skills import COMMON_SKILL_NAMES
@@ -18,12 +18,12 @@ TERMINAL_STATES = {"SUCCEEDED", "FAILED", "ERROR", "CANCELLED"}
 
 # Default public-access level for the run's shared session.
 #
-# The oz-for-oss workflows are intended for OSS repositories where community
+# The cognix-for-oss workflows are intended for OSS repositories where community
 # members should be able to view agent activity through the session link
 # without being invited to the run's team. We therefore opt every run into
 # anyone-with-link viewer access by default. Callers that want to opt out or
 # pick a different level can override this via the
-# WARP_SESSION_SHARING_PUBLIC_ACCESS environment variable; set it to "NONE" or
+# COGNIX_SESSION_SHARING_PUBLIC_ACCESS environment variable; set it to "NONE" or
 # "OFF" to disable public sharing for a run.
 DEFAULT_SESSION_SHARING_PUBLIC_ACCESS = "VIEWER"
 _SESSION_SHARING_DISABLED_VALUES = {"NONE", "OFF", "DISABLED", "FALSE", "0"}
@@ -40,24 +40,24 @@ def warning(message: str) -> None:
     print(f"::warning::{message}")
 
 
-def oz_api_base_url() -> str:
-    """Return the configured Oz API base URL.
+def cognix_api_base_url() -> str:
+    """Return the configured Cognix API base URL.
 
-    Callers must explicitly set ``WARP_API_BASE_URL`` so that every workflow
-    declares which Oz environment it targets. This avoids silently running
+    Callers must explicitly set ``COGNIX_API_BASE_URL`` so that every workflow
+    declares which Cognix environment it targets. This avoids silently running
     against an unexpected environment when the variable is forgotten, which
     is especially important for forks of this OSS template repository.
     """
-    return require_env("WARP_API_BASE_URL")
+    return require_env("COGNIX_API_BASE_URL")
 
 
-def build_oz_client() -> OzAPI:
-    """Build an authenticated Oz SDK client for workflow helpers."""
-    return OzAPI(
-        api_key=require_env("WARP_API_KEY"),
-        base_url=oz_api_base_url(),
+def build_cognix_client() -> CognixAPI:
+    """Build an authenticated Cognix SDK client for workflow helpers."""
+    return CognixAPI(
+        api_key=require_env("COGNIX_API_KEY"),
+        base_url=cognix_api_base_url(),
         default_headers={
-            "x-oz-api-source": "WEBHOOK_CONTROL_PLANE",
+            "x-cognix-api-source": "WEBHOOK_CONTROL_PLANE",
         },
     )
 
@@ -69,7 +69,7 @@ def _resolve_session_sharing_public_access() -> str | None:
     sharing should be enabled for the run, or ``None`` when the caller has
     explicitly disabled public sharing.
     """
-    raw = optional_env("WARP_SESSION_SHARING_PUBLIC_ACCESS")
+    raw = optional_env("COGNIX_SESSION_SHARING_PUBLIC_ACCESS")
     if raw == "":
         return DEFAULT_SESSION_SHARING_PUBLIC_ACCESS
     normalized = raw.upper()
@@ -77,7 +77,7 @@ def _resolve_session_sharing_public_access() -> str | None:
         return None
     if normalized not in _SESSION_SHARING_SUPPORTED_LEVELS:
         warning(
-            "WARP_SESSION_SHARING_PUBLIC_ACCESS="
+            "COGNIX_SESSION_SHARING_PUBLIC_ACCESS="
             f"{raw!r} is not a supported value; expected one of "
             f"{sorted(_SESSION_SHARING_SUPPORTED_LEVELS)} or a disable value "
             f"({sorted(_SESSION_SHARING_DISABLED_VALUES - {''})}). "
@@ -91,30 +91,30 @@ def _resolve_session_sharing_public_access() -> str | None:
 # environment-id env var is consulted first when picking a cloud
 # environment for the run. ``"review-triage"`` covers the workflows that
 # share the dedicated review/triage environment (PR review, issue
-# triage); every other workflow keeps using ``WARP_ENVIRONMENT_ID``
+# triage); every other workflow keeps using ``COGNIX_ENVIRONMENT_ID``
 # directly.
 ROLE_REVIEW_TRIAGE = "review-triage"
 ROLE_DEFAULT = "default"
 _KNOWN_ROLES = {ROLE_DEFAULT, ROLE_REVIEW_TRIAGE}
-_DEFAULT_WORKFLOW_CODE_REPOSITORY = "warpdotdev/oz-for-oss"
-_DEFAULT_COMMON_SKILLS_REPOSITORY = "warpdotdev/common-skills"
+_DEFAULT_WORKFLOW_CODE_REPOSITORY = "nrelab/cognix-for-oss"
+_DEFAULT_COMMON_SKILLS_REPOSITORY = "nrelab/common-skills"
 
 
 def _resolve_environment_id(role: str) -> str:
-    """Pick the Oz cloud environment id for *role*.
+    """Pick the Cognix cloud environment id for *role*.
 
     For ``review-triage`` callers the operator may set
-    ``WARP_REVIEW_TRIAGE_ENVIRONMENT_ID`` to point those workflows at a
+    ``COGNIX_REVIEW_TRIAGE_ENVIRONMENT_ID`` to point those workflows at a
     dedicated environment (typically tighter resource limits); when that
-    variable is empty we fall back to ``WARP_ENVIRONMENT_ID`` so the
+    variable is empty we fall back to ``COGNIX_ENVIRONMENT_ID`` so the
     deployment behaves the same as the legacy single-environment setup.
-    Every other role reads ``WARP_ENVIRONMENT_ID`` directly.
+    Every other role reads ``COGNIX_ENVIRONMENT_ID`` directly.
     """
     if role == ROLE_REVIEW_TRIAGE:
-        review_triage_env = optional_env("WARP_REVIEW_TRIAGE_ENVIRONMENT_ID")
+        review_triage_env = optional_env("COGNIX_REVIEW_TRIAGE_ENVIRONMENT_ID")
         if review_triage_env:
             return review_triage_env
-    return optional_env("WARP_ENVIRONMENT_ID")
+    return optional_env("COGNIX_ENVIRONMENT_ID")
 
 
 def build_agent_config(
@@ -123,11 +123,11 @@ def build_agent_config(
     workspace: Path,
     role: str = ROLE_DEFAULT,
 ) -> AmbientAgentConfigParam:
-    """Build the agent configuration payload sent to the Oz API.
+    """Build the agent configuration payload sent to the Cognix API.
 
     *role* selects which environment-id env var is consulted. Pass
     ``ROLE_REVIEW_TRIAGE`` for the review/triage agents so the operator
-    can route them onto ``WARP_REVIEW_TRIAGE_ENVIRONMENT_ID`` when
+    can route them onto ``COGNIX_REVIEW_TRIAGE_ENVIRONMENT_ID`` when
     configured. Unknown role values fall back to the default lookup
     rather than raising so future workflow additions don't have to
     coordinate a corresponding update here before they ship.
@@ -136,15 +136,15 @@ def build_agent_config(
     if not environment_id:
         if role == ROLE_REVIEW_TRIAGE:
             raise RuntimeError(
-                "Missing required Oz environment configuration. Set "
-                "WARP_REVIEW_TRIAGE_ENVIRONMENT_ID (preferred) or "
-                "WARP_ENVIRONMENT_ID to your Oz cloud environment UID "
-                "(find it with `oz environment list` or in the Oz web app)."
+                "Missing required Cognix environment configuration. Set "
+                "COGNIX_REVIEW_TRIAGE_ENVIRONMENT_ID (preferred) or "
+                "COGNIX_ENVIRONMENT_ID to your Cognix cloud environment UID "
+                "(find it with `cognix environment list` or in the Cognix web app)."
             )
         raise RuntimeError(
-            "Missing required Oz environment configuration. Set "
-            "WARP_ENVIRONMENT_ID to your Oz cloud environment UID "
-            "(find it with `oz environment list` or in the Oz web app)."
+            "Missing required Cognix environment configuration. Set "
+            "COGNIX_ENVIRONMENT_ID to your Cognix cloud environment UID "
+            "(find it with `cognix environment list` or in the Cognix web app)."
         )
     if role not in _KNOWN_ROLES:
         # Don't fail closed on an unrecognized role — log a warning so
@@ -156,24 +156,24 @@ def build_agent_config(
         "environment_id": environment_id,
         "name": config_name,
     }
-    model_id = optional_env("WARP_AGENT_MODEL")
+    model_id = optional_env("COGNIX_AGENT_MODEL")
     if model_id:
         config["model_id"] = model_id
 
     # Computer use is opt-in per run and defaults off.
-    if flag_env("WARP_COMPUTER_USE_ENABLED", default=False):
+    if flag_env("COGNIX_COMPUTER_USE_ENABLED", default=False):
         config["computer_use_enabled"] = True
 
-    profile = optional_env("WARP_AGENT_PROFILE")
+    profile = optional_env("COGNIX_AGENT_PROFILE")
     if profile:
         warning(
-            "WARP_AGENT_PROFILE is set, but the Oz Python SDK does not expose CLI profile support. Ignoring it."
+            "COGNIX_AGENT_PROFILE is set, but the Cognix Python SDK does not expose CLI profile support. Ignoring it."
         )
 
     # Opt runs into anyone-with-link viewer access so community members can
     # follow along via the session link. This relies on the server-side
     # `session_sharing.public_access` field added in APP-3762; the field is
-    # typed once the Oz SDK is regenerated from the updated OpenAPI spec. In
+    # typed once the Cognix SDK is regenerated from the updated OpenAPI spec. In
     # the meantime the request body is serialized from this TypedDict
     # (total=False) so the extra key passes through at runtime.
     public_access = _resolve_session_sharing_public_access()
@@ -260,9 +260,9 @@ def dispatch_run(
     title: str,
     config: AmbientAgentConfigParam,
     attachments: Iterable[SdkAttachment] | None = None,
-    client: OzAPI | None = None,
+    client: CognixAPI | None = None,
 ) -> Any:
-    """Start an Oz agent run without waiting for it to finish.
+    """Start an Cognix agent run without waiting for it to finish.
 
     The Vercel webhook handler dispatches cloud runs in fire-and-forget
     mode: it persists ``RunState`` keyed by the returned ``run_id`` and
@@ -274,7 +274,7 @@ def dispatch_run(
     :class:`RunItem`.
 
     *client* is parameterized so callers (the cron poller, the webhook
-    handler) that have already constructed an :class:`OzAPI` instance can
+    handler) that have already constructed an :class:`CognixAPI` instance can
     reuse it.
     """
     request: AgentRunParams = {
@@ -287,7 +287,7 @@ def dispatch_run(
         request["skill"] = skill_spec(skill_name)
     if attachments:
         request["attachments"] = tuple(attachments)
-    sdk_client = client or build_oz_client()
+    sdk_client = client or build_cognix_client()
     return sdk_client.agent.run(**request)
 
 
@@ -302,7 +302,7 @@ def run_agent(
     poll_interval_seconds: int = 30,
     timeout_seconds: int = 60 * 60,
 ) -> RunItem:
-    """Run an Oz agent and poll until it reaches a terminal state.
+    """Run an Cognix agent and poll until it reaches a terminal state.
 
     Wraps :func:`dispatch_run` (fire-and-forget) plus a polling loop so
     synchronous compatibility path retains its blocking behavior.
@@ -310,7 +310,7 @@ def run_agent(
     :func:`dispatch_run` directly and lets the cron poller observe the
     terminal state.
     """
-    client = build_oz_client()
+    client = build_cognix_client()
     response = dispatch_run(
         prompt=prompt,
         skill_name=skill_name,
@@ -327,7 +327,7 @@ def run_agent(
         run = client.agent.runs.retrieve(run_id)
         state = str(run.state)
         if state != last_state:
-            notice(f"Oz run {run_id} state: {state}")
+            notice(f"Cognix run {run_id} state: {state}")
             last_state = state
         if on_poll:
             on_poll(run)
@@ -335,8 +335,8 @@ def run_agent(
             if state != "SUCCEEDED":
                 status = run.status_message
                 message = status.message if status else None
-                raise RuntimeError(message or f"Oz run {run_id} finished in state {state}")
+                raise RuntimeError(message or f"Cognix run {run_id} finished in state {state}")
             return run
         if time.monotonic() >= deadline:
-            raise RuntimeError(f"Oz run {run_id} did not finish before timeout")
+            raise RuntimeError(f"Cognix run {run_id} did not finish before timeout")
         time.sleep(poll_interval_seconds)

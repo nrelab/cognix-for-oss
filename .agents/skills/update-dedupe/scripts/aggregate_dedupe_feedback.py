@@ -21,7 +21,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
-DEFAULT_REPO = "warpdotdev/oz-for-oss"
+DEFAULT_REPO = "nrelab/cognix-for-oss"
 
 
 def _gh_api(args: list[str]) -> Any:

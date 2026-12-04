@@ -84,7 +84,7 @@ def repo_local_skill_path_for_dispatch(
     :func:`resolve_repo_local_skill_path`. The Vercel webhook does not
     have the consuming repository checked out locally, so cloud-mode
     callers fetch ``.agents/skills/<core_skill_name>-local/SKILL.md``
-    via :func:`oz.triage.decode_repo_text_file` and return
+    via :func:`cognix.triage.decode_repo_text_file` and return
     the *repository-relative* path string when the body is non-empty.
     The cloud agent's working directory is the consuming repo's
     checkout, so a relative path resolves correctly inside the run.
@@ -97,8 +97,8 @@ def repo_local_skill_path_for_dispatch(
     if not core_skill_name or not core_skill_name.strip():
         return None
 
-    # Imported lazily to avoid an import cycle: ``oz.triage``
-    # already imports from ``oz.helpers`` and we don't want
+    # Imported lazily to avoid an import cycle: ``cognix.triage``
+    # already imports from ``cognix.helpers`` and we don't want
     # ``repo_local`` (imported by ``helpers``-adjacent callers) to
     # pull ``triage`` at module-load time.
     from .triage import decode_repo_text_file
@@ -181,8 +181,8 @@ def assert_write_surface(
 
 # Shared push/PR plumbing for the narrowed self-improvement loops.
 #
-# Each ``update-<agent>`` Python entrypoint invokes Oz, which leaves a
-# local commit on ``oz-agent/update-<agent>`` without pushing. The
+# Each ``update-<agent>`` Python entrypoint invokes Cognix, which leaves a
+# local commit on ``cognix-agent/update-<agent>`` without pushing. The
 # entrypoint then calls :func:`maybe_push_update_branch` to run the
 # write-surface guard, push the branch to ``origin`` only when the guard
 # passes, and open a pull request so a human reviewer is notified.
@@ -290,7 +290,7 @@ def resolve_self_improvement_base_branch(
         raise RuntimeError(
             "Unable to detect the default branch for origin. Set "
             "SELF_IMPROVEMENT_BASE_BRANCH or self_improvement.base_branch in "
-            ".github/oz/config.yml."
+            ".github/cognix/config.yml."
         )
     if not _remote_branch_exists(repo_root, detected):
         raise RuntimeError(

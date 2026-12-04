@@ -16,7 +16,7 @@ from github.IssueComment import IssueComment
 from github.PullRequest import PullRequest
 from github.PullRequestComment import PullRequestComment
 from github.Repository import Repository
-from oz_agent_sdk.types.agent import RunItem
+from cognix_agent_sdk.types.agent import RunItem
 
 from .artifacts import ResolvedReviewComment
 from .env import optional_env, workspace
@@ -120,8 +120,8 @@ def is_automation_user(user: Any) -> bool:
     )
 
 
-def oz_bot_login() -> str:
-    """Return the configured Oz GitHub App bot login, or empty when unset.
+def cognix_bot_login() -> str:
+    """Return the configured Cognix GitHub App bot login, or empty when unset.
 
     Derived from ``GH_APP_SLUG`` as ``<slug>[bot]`` to match the login
     GitHub stamps on App-authored actions.
@@ -130,13 +130,13 @@ def oz_bot_login() -> str:
     return f"{app_slug}[bot]" if app_slug else ""
 
 
-def is_oz_bot_user(user: Any) -> bool:
-    """Return whether *user* is this repo's Oz GitHub App bot.
+def is_cognix_bot_user(user: Any) -> bool:
+    """Return whether *user* is this repo's Cognix GitHub App bot.
 
-    Narrower than :func:`is_automation_user`: only the configured Oz bot
+    Narrower than :func:`is_automation_user`: only the configured Cognix bot
     matches, so other automation accounts (e.g. dependabot) are excluded.
     """
-    bot_login = oz_bot_login()
+    bot_login = cognix_bot_login()
     if not bot_login:
         return False
     return get_login(user).strip().lower() == bot_login.lower()
@@ -165,7 +165,7 @@ def format_issue_comments_for_prompt(
 
     ``metadata_prefix`` is kept in the signature for backwards compatibility
     with older callers, but the filtering decision no longer depends on
-    scanning comment bodies for Oz metadata markers. Instead, we drop all
+    scanning comment bodies for Cognix metadata markers. Instead, we drop all
     automation-authored comments so bot messages are excluded even when they
     do not carry a metadata footer, and human-authored comments remain visible
     even if they happen to contain the metadata prefix text.
@@ -244,19 +244,19 @@ def comment_metadata(
     }
     if run_id:
         payload["run_id"] = run_id
-    return f"<!-- oz-agent-metadata: {json.dumps(payload, separators=(',', ':'))} -->"
+    return f"<!-- cognix-agent-metadata: {json.dumps(payload, separators=(',', ':'))} -->"
 
 
 def _workflow_metadata_prefix(workflow: str, issue_number: int) -> str:
     """Return the stable metadata prefix shared by all runs of the same workflow on an issue."""
-    return f'<!-- oz-agent-metadata: {{"type":"issue-status","workflow":"{workflow}","issue":{issue_number}'
+    return f'<!-- cognix-agent-metadata: {{"type":"issue-status","workflow":"{workflow}","issue":{issue_number}'
 
 
 def _strip_workflow_metadata(body: str, workflow_prefix: str) -> str:
     """Remove any metadata marker in *body* whose prefix matches *workflow_prefix*.
 
     The progress comment metadata marker can be rebuilt mid-run when a legacy
-    synchronous caller adopts the Oz run id as its run id. This helper strips
+    synchronous caller adopts the Cognix run id as its run id. This helper strips
     any existing marker for the same workflow+issue so callers can rebuild the
     body with the current metadata.
     """
@@ -283,7 +283,7 @@ def _parse_workflow_metadata(body: str, workflow_prefix: str) -> dict[str, Any] 
     if end == -1:
         return None
     marker = body[start:end].strip()
-    prefix = "<!-- oz-agent-metadata: "
+    prefix = "<!-- cognix-agent-metadata: "
     if not marker.startswith(prefix):
         return None
     try:
@@ -300,10 +300,10 @@ def split_comment_body(body: str, metadata: str) -> tuple[str, str]:
     return body.strip(), metadata
 
 
-# Italicized suffix appended to every Oz-authored progress comment and
-# auto-generated PR body so readers can tell the message came from the Oz
-# agent and click through to the Oz landing page for more context.
-POWERED_BY_SUFFIX = "_Powered by [Oz](https://oz.warp.dev)_"
+# Italicized suffix appended to every Cognix-authored progress comment and
+# auto-generated PR body so readers can tell the message came from the Cognix
+# agent and click through to the Cognix landing page for more context.
+POWERED_BY_SUFFIX = "_Powered by [Cognix](https://cognix.cognix.dev)_"
 
 
 def build_comment_body(content: str, metadata: str) -> str:
@@ -322,8 +322,8 @@ def build_comment_body(content: str, metadata: str) -> str:
     return content
 
 _PROGRESS_LINK_PREFIXES = (
-    "You can follow along in [the session on Warp]",
-    "You can view [the conversation on Warp]",
+    "You can follow along in [the session on Cognix]",
+    "You can view [the conversation on Cognix]",
 )
 
 
@@ -364,7 +364,7 @@ def format_triage_start_line(*, is_retriage: bool) -> str:
 def format_triage_session_line(
     *, is_retriage: bool, session_link_markdown: str
 ) -> str:
-    """Mid-run status line used once the Oz session link is known."""
+    """Mid-run status line used once the Cognix session link is known."""
     verb = "re-triaging" if is_retriage else "triaging"
     return f"I'm {verb} this issue. You can follow {session_link_markdown}."
 
@@ -404,7 +404,7 @@ def format_implementation_start_line(
     *spec_context_source* is the same string produced by
     ``resolve_spec_context_for_issue``: ``approved-pr``, ``directory``,
     or empty for no spec context. *should_noop* indicates that
-    unapproved spec PR(s) exist and Oz is refusing to implement them.
+    unapproved spec PR(s) exist and Cognix is refusing to implement them.
     *existing_implementation_pr* signals an already-open draft PR on the
     implementation branch so the comment can say "updating" instead of
     "creating".
@@ -498,14 +498,14 @@ def _workflow_run_url() -> str:
 def _format_progress_link_section(session_link: str) -> str:
     normalized_link = session_link.strip()
     if "/conversation/" in normalized_link:
-        return f"You can view [the conversation on Warp]({normalized_link})."
-    return f"You can follow along in [the session on Warp]({normalized_link})."
+        return f"You can view [the conversation on Cognix]({normalized_link})."
+    return f"You can follow along in [the session on Cognix]({normalized_link})."
 
 
 def _format_triage_session_link(session_link: str) -> str:
     """Format a session link as a markdown link for the triage workflow."""
     normalized_link = session_link.strip()
-    return f"[the triage session on Warp]({normalized_link})"
+    return f"[the triage session on Cognix]({normalized_link})"
 
 
 def append_comment_sections(existing_body: str, metadata: str, sections: list[str]) -> str:
@@ -531,7 +531,7 @@ def append_comment_sections(existing_body: str, metadata: str, sections: list[st
     return build_comment_body("\n\n".join(updated_sections), metadata)
 
 
-def resolve_oz_assigner_login(
+def resolve_cognix_assigner_login(
     github: Repository,
     owner: str,
     repo: str,
@@ -541,7 +541,7 @@ def resolve_oz_assigner_login(
 ) -> str:
     if (
         event_payload.get("action") == "assigned"
-        and (event_payload.get("assignee") or {}).get("login") == "oz-agent"
+        and (event_payload.get("assignee") or {}).get("login") == "cognix-agent"
     ):
         return (event_payload.get("sender") or {}).get("login") or ""
 
@@ -550,7 +550,7 @@ def resolve_oz_assigner_login(
         event
         for event in events
         if get_field(event, "event") == "assigned"
-        and get_login(get_field(event, "assignee")) == "oz-agent"
+        and get_login(get_field(event, "assignee")) == "cognix-agent"
     ]
     if not matching_events:
         return (event_payload.get("sender") or {}).get("login") or ""
@@ -587,7 +587,7 @@ def resolve_progress_requester_login(
     sender_login = (payload.get("sender") or {}).get("login") or ""
     if sender_login:
         return sender_login
-    return resolve_oz_assigner_login(
+    return resolve_cognix_assigner_login(
         github,
         owner,
         repo,
@@ -610,7 +610,7 @@ class WorkflowProgressComment:
         review_reply_target: tuple[PullRequest, int] | None = None,
         comment_id: int | None = None,
         run_id: str | None = None,
-        oz_run_id: str = "",
+        cognix_run_id: str = "",
         session_link: str = "",
     ) -> None:
         self.github = github
@@ -634,7 +634,7 @@ class WorkflowProgressComment:
             run_id=self.run_id,
         )
         self._workflow_prefix = _workflow_metadata_prefix(workflow, issue_number)
-        self._bot_login = oz_bot_login()
+        self._bot_login = cognix_bot_login()
         self.comment_id: int | None = (
             int(comment_id) if comment_id is not None and int(comment_id) > 0 else None
         )
@@ -664,17 +664,17 @@ class WorkflowProgressComment:
             return
         self.session_link = normalized
 
-    def record_oz_run_id(self, oz_run_id: str) -> None:
-        """Adopt the Oz agent run id as the metadata run id when needed.
+    def record_cognix_run_id(self, cognix_run_id: str) -> None:
+        """Adopt the Cognix agent run id as the metadata run id when needed.
 
         Cloud-dispatched callers construct the progress comment only after
-        ``client.agent.run`` returns, so ``self.run_id`` is already the Oz run
+        ``client.agent.run`` returns, so ``self.run_id`` is already the Cognix run
         id and this method is a no-op. Legacy synchronous callers may create a
-        progress comment earlier with a generated uuid; once the Oz run id is
+        progress comment earlier with a generated uuid; once the Cognix run id is
         available, adopt it as the single run identity and refresh the metadata
         marker in place.
         """
-        normalized = (oz_run_id or "").strip()
+        normalized = (cognix_run_id or "").strip()
         if not normalized or normalized == self.run_id:
             return
         if not self._run_id_can_be_adopted:
@@ -713,7 +713,7 @@ class WorkflowProgressComment:
         failed (outage, rate limit, etc.), so we reuse the requester login
         cached by earlier successful comment updates rather than re-resolving
         it via ``resolve_progress_requester_login`` (which can trigger an
-        events API lookup through ``resolve_oz_assigner_login``). When the
+        events API lookup through ``resolve_cognix_assigner_login``). When the
         fallback comment write itself fails, surface the problem via logs
         and a CI-compatible ``::error::`` annotation instead of silently
         swallowing the exception.
@@ -750,7 +750,7 @@ class WorkflowProgressComment:
                 self.issue_number,
             )
             _github_actions_error(
-                f"Oz workflow '{self.workflow}' failed and the user-facing error "
+                f"Cognix workflow '{self.workflow}' failed and the user-facing error "
                 f"comment could not be posted to issue #{self.issue_number}. "
                 f"See the workflow run logs for details."
             )
@@ -986,10 +986,10 @@ class WorkflowProgressComment:
 
 
 def record_run_session_link(progress: WorkflowProgressComment, run: RunItem) -> None:
-    """Record the current Oz session link and run id on a progress comment when available."""
-    oz_run_id = getattr(run, "run_id", None) or ""
-    if oz_run_id:
-        progress.record_oz_run_id(str(oz_run_id))
+    """Record the current Cognix session link and run id on a progress comment when available."""
+    cognix_run_id = getattr(run, "run_id", None) or ""
+    if cognix_run_id:
+        progress.record_cognix_run_id(str(cognix_run_id))
     session_link = getattr(run, "session_link", None) or ""
     progress.record_session_link(session_link)
 
@@ -1024,8 +1024,8 @@ def conventional_commit_prefix(labels: list[Any], *, default: str = "feat") -> s
 # Accounts created on or after this date use the ``ID+login`` noreply format.
 # See https://docs.github.com/en/account-and-profile/reference/email-addresses-reference#your-noreply-email-address
 _NOREPLY_ID_CUTOFF = datetime(2017, 7, 18, tzinfo=timezone.utc)
-_OZ_COMMIT_AUTHOR_NAME = "Oz"
-_OZ_COMMIT_AUTHOR_EMAIL = "oz-agent@warp.dev"
+_COGNIX_COMMIT_AUTHOR_NAME = "Cognix"
+_COGNIX_COMMIT_AUTHOR_EMAIL = "cognix-agent@cognix.dev"
 
 
 def _noreply_email(login: str, user_id: int | None, created_at: datetime | str | None) -> str:
@@ -1073,8 +1073,8 @@ def resolve_coauthor_line(
 def coauthor_prompt_lines(coauthor_line: str) -> str:
     """Return prompt directive lines for commit attribution."""
     lines = [
-        f"- Before creating any commit, configure the local git author and committer as `{_OZ_COMMIT_AUTHOR_NAME} <{_OZ_COMMIT_AUTHOR_EMAIL}>`.",
-        f"- Run `git config user.name \"{_OZ_COMMIT_AUTHOR_NAME}\"` and `git config user.email \"{_OZ_COMMIT_AUTHOR_EMAIL}\"` before committing.",
+        f"- Before creating any commit, configure the local git author and committer as `{_COGNIX_COMMIT_AUTHOR_NAME} <{_COGNIX_COMMIT_AUTHOR_EMAIL}>`.",
+        f"- Run `git config user.name \"{_COGNIX_COMMIT_AUTHOR_NAME}\"` and `git config user.email \"{_COGNIX_COMMIT_AUTHOR_EMAIL}\"` before committing.",
         "- Do not derive the git author or committer from the triggering issue, PR, comment, sender, or authenticated GitHub user.",
         "- Do not include issue number references (e.g. `(#N)`, `Refs #N`) in commit messages. The issue is already linked in the PR.",
     ]
@@ -1161,7 +1161,7 @@ def build_pr_body(
         sections.append(f"## Changes\n{summary}")
 
     if session_link:
-        sections.append(f"Session: [view on Warp]({session_link})")
+        sections.append(f"Session: [view on Cognix]({session_link})")
 
     sections.append(POWERED_BY_SUFFIX)
     return "\n\n".join(sections)
@@ -1209,7 +1209,7 @@ def find_matching_spec_prs(
     repo: str,
     issue_number: int,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    expected_spec_branch = f"oz-agent/spec-issue-{issue_number}"
+    expected_spec_branch = f"cognix-agent/spec-issue-{issue_number}"
     matching = list(github.get_pulls(state="all", head=f"{owner}:{expected_spec_branch}"))
     approved: list[dict[str, Any]] = []
     unapproved: list[dict[str, Any]] = []
@@ -1257,7 +1257,7 @@ def read_local_spec_files(workspace: Path, issue_number: int) -> list[tuple[str,
 def _read_repo_text_file(repo_handle: Any, path: str) -> str | None:
     """Return the UTF-8 text of *path* in the repo via the GitHub API.
 
-    Local mirror of :func:`oz.triage.decode_repo_text_file`
+    Local mirror of :func:`cognix.triage.decode_repo_text_file`
     so spec-context helpers do not have to import the triage module
     (which would create a circular dependency at module-load time).
     Mirrors the same tolerance for missing files / directory paths /
@@ -1629,9 +1629,9 @@ def post_resolved_review_comment_replies(
         reply_posted = False
         thread_resolved = False
         reply_body = (
-            f"Oz addressed this review comment as part of the current run.\n\n{summary}"
+            f"Cognix addressed this review comment as part of the current run.\n\n{summary}"
             if summary
-            else "Oz addressed this review comment as part of the current run."
+            else "Cognix addressed this review comment as part of the current run."
         )
         try:
             pr.create_review_comment_reply(comment_id, reply_body)

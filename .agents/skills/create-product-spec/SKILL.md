@@ -1,6 +1,6 @@
 ---
 name: create-product-spec
-description: Create a product spec from a GitHub issue in this repository by applying the shared `write-product-spec` workflow with Oz-specific issue context and output paths. Use when an issue should be turned into a product spec artifact stored under `specs/GH<issue-number>/product.md` and the agent should prepare file changes only, without creating commits or pull requests itself unless a cloud workflow explicitly asks for it.
+description: Create a product spec from a GitHub issue in this repository by applying the shared `write-product-spec` workflow with Cognix-specific issue context and output paths. Use when an issue should be turned into a product spec artifact stored under `specs/GH<issue-number>/product.md` and the agent should prepare file changes only, without creating commits or pull requests itself unless a cloud workflow explicitly asks for it.
 ---
 
 # create-product-spec
@@ -9,13 +9,13 @@ Create a product spec from a GitHub issue for this repository.
 
 ## Overview
 
-This skill is a thin Oz wrapper around the shared product-spec workflow:
+This skill is a thin Cognix wrapper around the shared product-spec workflow:
 
 - `write-product-spec`
 
 Use that shared skill as the base behavior and structure unless this wrapper overrides it. Keep the same emphasis on precise user-facing behavior, invariants, edge cases, validation, and open questions.
 
-The Oz-specific differences are:
+The Cognix-specific differences are:
 
 - the primary input is a GitHub issue, not a Linear issue
 - the output path is `specs/GH<issue-number>/product.md`

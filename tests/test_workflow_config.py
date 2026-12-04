@@ -6,7 +6,7 @@ from unittest.mock import MagicMock
 
 from . import conftest  # noqa: F401
 
-from oz.workflow_config import (
+from cognix.workflow_config import (
     load_triage_bot_author_allowlist,
     load_triage_workflow_config_from_text,
 )
@@ -32,7 +32,7 @@ class TriageWorkflowConfigTest(unittest.TestCase):
                     "  prior_triage_labels:",
                     "    - triaged",
                     "  bot_author_allowlist:",
-                    "    - warp-dev-github-integration[bot]",
+                    "    - cognix-dev-github-integration[bot]",
                     "    - '@Trusted-Intake[Bot]'",
                     "",
                 ]
@@ -42,7 +42,7 @@ class TriageWorkflowConfigTest(unittest.TestCase):
             config.bot_author_allowlist,
             frozenset(
                 {
-                    "warp-dev-github-integration[bot]",
+                    "cognix-dev-github-integration[bot]",
                     "trusted-intake[bot]",
                 }
             ),
@@ -58,7 +58,7 @@ class TriageWorkflowConfigTest(unittest.TestCase):
                     [
                         "version: 1",
                         "triage:",
-                        "  bot_author_allowlist: warp-dev-github-integration[bot]",
+                        "  bot_author_allowlist: cognix-dev-github-integration[bot]",
                         "",
                     ]
                 ),
@@ -100,7 +100,7 @@ class LoadTriageBotAuthorAllowlistTest(unittest.TestCase):
             config_text=None,
             fallback_workspace=repo_root,
         )
-        self.assertIn("warp-dev-github-integration[bot]", result)
+        self.assertIn("cognix-dev-github-integration[bot]", result)
 
     def test_raises_on_malformed_repo_config(self) -> None:
         with self.assertRaises(RuntimeError):

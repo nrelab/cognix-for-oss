@@ -20,7 +20,7 @@ def text_attachment(
     *,
     mime_type: str = DEFAULT_TEXT_ATTACHMENT_MIME_TYPE,
 ) -> SdkAttachment:
-    """Return a base64-encoded text attachment for an Oz SDK run."""
+    """Return a base64-encoded text attachment for an Cognix SDK run."""
     if not isinstance(text, str):
         raise TypeError("Attachment text must be a string")
     normalized_file_name = file_name.strip()

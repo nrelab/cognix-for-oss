@@ -22,7 +22,7 @@ class CronSecretTest(unittest.TestCase):
     def test_local_opt_out_allows_missing_cron_secret(self) -> None:
         with patch.dict(
             os.environ,
-            {"OZ_ALLOW_UNAUTHENTICATED_CRON": "true"},
+            {"COGNIX_ALLOW_UNAUTHENTICATED_CRON": "true"},
             clear=True,
         ):
             self.assertIsNone(_resolve_cron_secret())

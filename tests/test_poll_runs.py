@@ -98,14 +98,14 @@ class DrainInFlightRunsTest(unittest.TestCase):
         This is the cron-side equivalent of the ``on_poll`` callback
         synchronous callers pass to ``run_agent``: the handler is
         responsible for surfacing the session-share link on the
-        progress comment as soon as Oz reports it.
+        progress comment as soon as Cognix reports it.
         """
         store = InMemoryStateStore()
         _seed(store, _state())
         run = SimpleNamespace(
             state="RUNNING",
-            session_link="https://app.warp.dev/run/abc",
-            run_id="oz-run-123",
+            session_link="https://app.cognix.dev/run/abc",
+            run_id="cognix-run-123",
         )
         retriever = _FakeRetriever({"run-1": run})
 

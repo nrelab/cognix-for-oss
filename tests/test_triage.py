@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import MagicMock
 
 # Ensure the repo root is on ``sys.path`` so the ``core.workflows`` /
-# ``core.oz`` packages resolve when this test runs under
+# ``core.cognix`` packages resolve when this test runs under
 # ``python -m unittest discover -s tests``.
 from . import conftest  # noqa: F401
 from core.workflows.triage_new_issues import (
@@ -47,13 +47,13 @@ from core.workflows.triage_new_issues import (
     _cleanup_legacy_triage_comments,
 )
 
-from oz.helpers import (
+from cognix.helpers import (
     WorkflowProgressComment,
     _format_triage_session_link,
     build_comment_body,
 )
 
-from oz.triage import (
+from cognix.triage import (
     ORIGINAL_REPORT_END,
     ORIGINAL_REPORT_START,
     STAKEHOLDERS_REPO_PATH,
@@ -354,7 +354,7 @@ class FormatIssueCommentsTest(unittest.TestCase):
                     "id": 2,
                     "author_association": "MEMBER",
                     "created_at": "2026-03-24T01:00:00Z",
-                    "body": "@oz-agent focus on repro",
+                    "body": "@cognix-agent focus on repro",
                     "user": {"login": "alice"},
                 },
             ],
@@ -377,7 +377,7 @@ class FormatIssueCommentsTest(unittest.TestCase):
                     "author_association": "NONE",
                     "created_at": "2026-03-24T01:00:00Z",
                     "body": "Bot status update without metadata",
-                    "user": {"login": "oz-agent[bot]", "type": "Bot"},
+                    "user": {"login": "cognix-agent[bot]", "type": "Bot"},
                 },
             ]
         )
@@ -390,13 +390,13 @@ class FormatIssueCommentsTest(unittest.TestCase):
                     "id": 1,
                     "author_association": "MEMBER",
                     "created_at": "2026-03-24T00:00:00Z",
-                    "body": "Human context\n\n<!-- oz-agent-metadata: {\"type\":\"issue-status\"} -->",
+                    "body": "Human context\n\n<!-- cognix-agent-metadata: {\"type\":\"issue-status\"} -->",
                     "user": {"login": "alice", "type": "User"},
                 },
             ]
         )
         self.assertIn("Human context", rendered)
-        self.assertIn("oz-agent-metadata", rendered)
+        self.assertIn("cognix-agent-metadata", rendered)
 
 class TriageContextAttachmentsTest(unittest.TestCase):
     def test_keeps_triage_context_within_attachment_limit(self) -> None:
@@ -405,7 +405,7 @@ class TriageContextAttachmentsTest(unittest.TestCase):
                 "issue_body": "Issue body",
                 "original_report": "Original report",
                 "comments_text": "- @alice: more context",
-                "triggering_comment_text": "@oz-agent please re-triage",
+                "triggering_comment_text": "@cognix-agent please re-triage",
                 "triage_config": {"labels": {"bug": {"color": "D73A4A"}}},
                 "template_context": {
                     "templates": [
@@ -488,14 +488,14 @@ class ExtractFollowUpQuestionsTest(unittest.TestCase):
                 "normalizes_strings_and_objects_and_dedupes",
                 {
                     "follow_up_questions": [
-                        "What Warp version is affected?",
-                        {"question": "What Warp version is affected?", "reasoning": "dup"},
+                        "What Cognix version is affected?",
+                        {"question": "What Cognix version is affected?", "reasoning": "dup"},
                         {"question": "Does this reproduce in another shell?", "reasoning": "env check"},
                         "",
                     ]
                 },
                 [
-                    {"question": "What Warp version is affected?", "reasoning": ""},
+                    {"question": "What Cognix version is affected?", "reasoning": ""},
                     {"question": "Does this reproduce in another shell?", "reasoning": "env check"},
                 ],
             ),
@@ -886,16 +886,16 @@ class ExtractDuplicateOfTest(unittest.TestCase):
 
 class FormatTriageSessionLinkTest(unittest.TestCase):
     def test_formats_conversation_link_as_markdown(self) -> None:
-        result = _format_triage_session_link("https://app.warp.dev/conversation/abc")
-        self.assertEqual(result, "[the triage session on Warp](https://app.warp.dev/conversation/abc)")
+        result = _format_triage_session_link("https://app.cognix.dev/conversation/abc")
+        self.assertEqual(result, "[the triage session on Cognix](https://app.cognix.dev/conversation/abc)")
 
     def test_formats_sharing_link_as_markdown(self) -> None:
-        result = _format_triage_session_link("https://app.warp.dev/session/xyz")
-        self.assertEqual(result, "[the triage session on Warp](https://app.warp.dev/session/xyz)")
+        result = _format_triage_session_link("https://app.cognix.dev/session/xyz")
+        self.assertEqual(result, "[the triage session on Cognix](https://app.cognix.dev/session/xyz)")
 
     def test_strips_whitespace(self) -> None:
         result = _format_triage_session_link("  https://example.test/session  ")
-        self.assertEqual(result, "[the triage session on Warp](https://example.test/session)")
+        self.assertEqual(result, "[the triage session on Cognix](https://example.test/session)")
 
 
 class BuildFollowUpSectionTest(unittest.TestCase):
@@ -923,14 +923,14 @@ class BuildStatementsSectionTest(unittest.TestCase):
     def test_preserves_markdown_without_reporter_mention(self) -> None:
         issue = {"number": 42, "user": {"login": "alice"}}
         statements = (
-            "This may already be fixed in newer Warp releases.\n\n"
+            "This may already be fixed in newer Cognix releases.\n\n"
             "- Check whether the `feature.flag` setting is enabled.\n"
             "- The current code suggests this is limited to SSH-backed sessions."
         )
         section = build_statements_section(issue, statements)
         self.assertNotIn("@alice", section)
         self.assertTrue(section.endswith(statements))
-        self.assertIn("This may already be fixed in newer Warp releases.", section)
+        self.assertIn("This may already be fixed in newer Cognix releases.", section)
         self.assertIn("`feature.flag`", section)
         self.assertIn("SSH-backed sessions", section)
     def test_omits_reporter_when_missing(self) -> None:
@@ -1041,8 +1041,8 @@ class RecordTriageSessionLinkTest(unittest.TestCase):
         _record_triage_session_link(
             progress,
             type("Run", (), {
-                "run_id": "oz-run-1",
-                "session_link": "https://app.warp.dev/session/abc",
+                "run_id": "cognix-run-1",
+                "session_link": "https://app.cognix.dev/session/abc",
             })(),
             is_retriage=False,
         )
@@ -1061,8 +1061,8 @@ class RecordTriageSessionLinkTest(unittest.TestCase):
         _record_triage_session_link(
             progress,
             type("Run", (), {
-                "run_id": "oz-run-2",
-                "session_link": "https://app.warp.dev/session/abc",
+                "run_id": "cognix-run-2",
+                "session_link": "https://app.cognix.dev/session/abc",
             })(),
             is_retriage=True,
         )
@@ -1245,7 +1245,7 @@ class MutualExclusivityTest(unittest.TestCase):
             "summary": "needs more info",
             "issue_body": "## Triage summary",
             "statements": (
-                "This may already be fixed in newer Warp releases.\n\n"
+                "This may already be fixed in newer Cognix releases.\n\n"
                 "- Check whether the `feature.flag` setting is enabled."
             ),
             "follow_up_questions": [{"question": "What version?", "reasoning": ""}],
@@ -1255,7 +1255,7 @@ class MutualExclusivityTest(unittest.TestCase):
 
         self.assertIn("Here's what I found while triaging this issue", body)
         self.assertIn("follow-up questions", body)
-        self.assertIn("This may already be fixed in newer Warp releases.", body)
+        self.assertIn("This may already be fixed in newer Cognix releases.", body)
         self.assertLess(
             body.index("Here's what I found while triaging this issue"),
             body.index("follow-up questions"),
@@ -1267,7 +1267,7 @@ class MutualExclusivityTest(unittest.TestCase):
             "summary": "shared immediate guidance",
             "issue_body": "## Triage summary",
             "statements": (
-                "This may already be fixed in newer Warp releases.\n\n"
+                "This may already be fixed in newer Cognix releases.\n\n"
                 "- Check whether the `feature.flag` setting is enabled."
             ),
             "follow_up_questions": [],
@@ -1276,7 +1276,7 @@ class MutualExclusivityTest(unittest.TestCase):
         body = self._build_comment_parts(result, issue)
 
         self.assertIn("Here's what I found while triaging this issue", body)
-        self.assertIn("This may already be fixed in newer Warp releases.", body)
+        self.assertIn("This may already be fixed in newer Cognix releases.", body)
         self.assertNotIn("follow-up questions", body)
         self.assertNotIn("overlap with existing issues", body)
         self.assertIn("## Triage summary", body)
@@ -1289,7 +1289,7 @@ class MutualExclusivityTest(unittest.TestCase):
         result = {
             "summary": "looks like a dupe",
             "issue_body": "## Triage summary",
-            "statements": "This may already be fixed in newer Warp releases.",
+            "statements": "This may already be fixed in newer Cognix releases.",
             "follow_up_questions": [{"question": "What OS?", "reasoning": ""}],
             "duplicate_of": [
                 {"issue_number": 10, "title": "Original", "similarity_reason": "Same"},
@@ -1299,7 +1299,7 @@ class MutualExclusivityTest(unittest.TestCase):
 
         self.assertIn("overlap with existing issues", body)
         self.assertNotIn("Here's what I found while triaging this issue", body)
-        self.assertNotIn("This may already be fixed in newer Warp releases.", body)
+        self.assertNotIn("This may already be fixed in newer Cognix releases.", body)
         self.assertNotIn("follow-up questions", body)
 
     def test_statements_do_not_change_maintainer_details(self) -> None:
@@ -1529,12 +1529,12 @@ class BuildResponseCommentBodyTest(unittest.TestCase):
         body = build_response_comment_body(
             response_body="Sure thing.",
             details="",
-            session_link="https://app.warp.dev/session/abc",
+            session_link="https://app.cognix.dev/session/abc",
         )
         # The session link is rendered as the same markdown the triage
         # comment uses so both modes look consistent.
         self.assertIn(
-            "[the triage session on Warp](https://app.warp.dev/session/abc)",
+            "[the triage session on Cognix](https://app.cognix.dev/session/abc)",
             body,
         )
 
@@ -1663,7 +1663,7 @@ class ApplyTriageResultForDispatchResponseModeTest(unittest.TestCase):
     def test_response_propagates_progress_session_link(self) -> None:
         github = FakeTriageGitHubClient()
         progress = MagicMock()
-        progress.session_link = "https://app.warp.dev/session/zzz"
+        progress.session_link = "https://app.cognix.dev/session/zzz"
         result = {
             "comment_type": "response",
             "response_body": "Yes.",
@@ -1678,7 +1678,7 @@ class ApplyTriageResultForDispatchResponseModeTest(unittest.TestCase):
         )
         rendered = progress.replace_body.call_args.args[0]
         self.assertIn(
-            "[the triage session on Warp](https://app.warp.dev/session/zzz)",
+            "[the triage session on Cognix](https://app.cognix.dev/session/zzz)",
             rendered,
         )
 
@@ -1738,7 +1738,7 @@ class ExtractCloseIssueTest(unittest.TestCase):
 
 class ApplyTriageResultForDispatchCloseIssueTest(unittest.TestCase):
     """``apply_triage_result_for_dispatch`` closes the issue and applies the
-    ``warp:needs-support`` label when the triage result signals a support
+    ``cognix:needs-support`` label when the triage result signals a support
     escalation, and leaves normal issues open otherwise."""
 
     def _context(self, **overrides: object) -> dict[str, object]:
@@ -1766,11 +1766,11 @@ class ApplyTriageResultForDispatchCloseIssueTest(unittest.TestCase):
         progress = MagicMock()
         progress.session_link = ""
         result = {
-            "summary": "this is a billing request that needs Warp support",
+            "summary": "this is a billing request that needs Cognix support",
             "labels": [NEEDS_SUPPORT_LABEL, "triaged"],
             "statements": (
-                "For plan changes or refund requests, please contact Warp "
-                "support at support@warp.dev."
+                "For plan changes or refund requests, please contact Cognix "
+                "support at support@cognix.dev."
             ),
             "issue_body": "## Support escalation\nBilling inquiry.",
             "close_issue": True,
@@ -1786,7 +1786,7 @@ class ApplyTriageResultForDispatchCloseIssueTest(unittest.TestCase):
         self.assertIn("triaged", github.added_labels)
         self.assertIn(42, github.closed_issues)
         rendered = progress.replace_body.call_args.args[0]
-        self.assertIn("contact Warp support", rendered)
+        self.assertIn("contact Cognix support", rendered)
 
     def test_does_not_close_issue_for_normal_triage(self) -> None:
         github = FakeTriageGitHubClient()
@@ -1845,7 +1845,7 @@ class ApplyTriageResultForDispatchCloseIssueTest(unittest.TestCase):
         progress.session_link = ""
         result = {
             "labels": [NEEDS_SUPPORT_LABEL, "triaged"],
-            "statements": "Please contact Warp support.",
+            "statements": "Please contact Cognix support.",
             "close_issue": "true",
         }
         apply_triage_result_for_dispatch(

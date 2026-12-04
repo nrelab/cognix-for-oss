@@ -13,11 +13,11 @@ from .helpers import get_field, parse_datetime
 
 logger = logging.getLogger(__name__)
 
-ORIGINAL_REPORT_START = "<!-- oz-agent-original-report-start -->"
-ORIGINAL_REPORT_END = "<!-- oz-agent-original-report-end -->"
+ORIGINAL_REPORT_START = "<!-- cognix-agent-original-report-start -->"
+ORIGINAL_REPORT_END = "<!-- cognix-agent-original-report-end -->"
 ISSUE_TEMPLATE_CONFIG_NAMES = {"config.yml", "config.yaml"}
 ISSUE_TEMPLATE_SUFFIXES = {".md", ".yml", ".yaml"}
-TRIAGE_SECTION_END = "<!-- oz-agent-triage-end -->"
+TRIAGE_SECTION_END = "<!-- cognix-agent-triage-end -->"
 
 
 def load_triage_config(path: Path) -> dict[str, Any]:

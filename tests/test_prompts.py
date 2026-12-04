@@ -32,10 +32,10 @@ class FetchContextCommandPromptTest(unittest.TestCase):
             issue_assignees=[],
             spec_context_text="Spec body",
             triggering_comment_text="",
-            target_branch="oz-agent/implement-issue-42",
+            target_branch="cognix-agent/implement-issue-42",
             default_branch="main",
-            implement_specs_skill_path="warpdotdev/common-skills:.agents/skills/implement-specs/SKILL.md",
-            spec_driven_implementation_skill_path="warpdotdev/common-skills:.agents/skills/spec-driven-implementation/SKILL.md",
+            implement_specs_skill_path="nrelab/common-skills:.agents/skills/implement-specs/SKILL.md",
+            spec_driven_implementation_skill_path="nrelab/common-skills:.agents/skills/spec-driven-implementation/SKILL.md",
             implement_issue_skill_path=".agents/skills/implement-issue/SKILL.md",
             coauthor_directives="",
         )
@@ -44,7 +44,7 @@ class FetchContextCommandPromptTest(unittest.TestCase):
             "`spec-driven-implementation`",
             prompt,
         )
-        self.assertNotIn("warpdotdev/common-skills", prompt)
+        self.assertNotIn("nrelab/common-skills", prompt)
 
     def test_create_spec_prompt_uses_bare_shared_skill_names(self) -> None:
         prompt = build_create_spec_prompt(
@@ -58,11 +58,11 @@ class FetchContextCommandPromptTest(unittest.TestCase):
             comments_text="",
             triggering_comment_text="",
             default_branch="main",
-            branch_name="oz-agent/spec-issue-42",
-            spec_driven_implementation_skill_path="warpdotdev/common-skills:.agents/skills/spec-driven-implementation/SKILL.md",
-            write_product_spec_skill_path="warpdotdev/common-skills:.agents/skills/write-product-spec/SKILL.md",
+            branch_name="cognix-agent/spec-issue-42",
+            spec_driven_implementation_skill_path="nrelab/common-skills:.agents/skills/spec-driven-implementation/SKILL.md",
+            write_product_spec_skill_path="nrelab/common-skills:.agents/skills/write-product-spec/SKILL.md",
             create_product_spec_skill_path=".agents/skills/create-product-spec/SKILL.md",
-            write_tech_spec_skill_path="warpdotdev/common-skills:.agents/skills/write-tech-spec/SKILL.md",
+            write_tech_spec_skill_path="nrelab/common-skills:.agents/skills/write-tech-spec/SKILL.md",
             create_tech_spec_skill_path=".agents/skills/create-tech-spec/SKILL.md",
             coauthor_directives="",
         )
@@ -72,7 +72,7 @@ class FetchContextCommandPromptTest(unittest.TestCase):
         )
         self.assertIn("shared product-spec skill `write-product-spec`", prompt)
         self.assertIn("shared tech-spec skill `write-tech-spec`", prompt)
-        self.assertNotIn("warpdotdev/common-skills", prompt)
+        self.assertNotIn("nrelab/common-skills", prompt)
 
     def test_respond_prompt_uses_global_repo_arg_before_subcommand(self) -> None:
         prompt = build_pr_comment_prompt(
@@ -211,10 +211,10 @@ class PrCommentContextBranchSafetyTest(unittest.TestCase):
         self.assertFalse(context["can_push_to_head_branch"])
         self.assertEqual(context["branch_strategy"], "fallback-pr-to-fork")
         self.assertEqual(context["agent_push_repo_full_name"], "acme/widgets")
-        self.assertEqual(context["agent_push_branch"], "oz-agent/respond-pr-12")
+        self.assertEqual(context["agent_push_branch"], "cognix-agent/respond-pr-12")
         self.assertEqual(context["fallback_pr_base_repo_full_name"], "contributor/widgets")
         self.assertEqual(context["fallback_pr_base_branch"], "feature")
-        self.assertEqual(context["fallback_pr_head"], "acme:oz-agent/respond-pr-12")
+        self.assertEqual(context["fallback_pr_head"], "acme:cognix-agent/respond-pr-12")
         self.assertTrue(context["trigger_actor_is_trusted"])
 
     def test_context_pushes_to_fork_head_when_maintainers_can_modify(self) -> None:
@@ -318,7 +318,7 @@ class ReviewDispatchPromptNonMemberTest(unittest.TestCase):
             ownership_areas_loaded=True,
         )
         prompt = build_review_prompt_for_dispatch(context)
-        self.assertIn("Ownership Areas (from `warpdotdev/warp-ownership`)", prompt)
+        self.assertIn("Ownership Areas (from `nrelab/cognix-ownership`)", prompt)
         self.assertIn("Fallback Stakeholders (from `.github/STAKEHOLDERS`)", prompt)
         self.assertIn("Use `.github/STAKEHOLDERS` only as the fallback source", prompt)
         self.assertIn("recommended_area", prompt)
@@ -343,7 +343,7 @@ class ReviewDispatchPromptNonMemberTest(unittest.TestCase):
         self.assertIn("Stakeholders (from `.github/STAKEHOLDERS`)", prompt)
         self.assertIn("recommended_reviewers", prompt)
         self.assertIn("exactly one bare GitHub login string", prompt)
-        self.assertNotIn("Ownership Areas (from `warpdotdev/warp-ownership`)", prompt)
+        self.assertNotIn("Ownership Areas (from `nrelab/cognix-ownership`)", prompt)
 
 
 if __name__ == "__main__":

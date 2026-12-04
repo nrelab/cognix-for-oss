@@ -2,7 +2,7 @@
 
 The dispatcher takes a :class:`~control_plane.core.routing.RouteDecision`
 plus the webhook payload, builds the agent prompt + config, calls the
-Oz API to start the run, and persists in-flight state for the cron
+Cognix API to start the run, and persists in-flight state for the cron
 poller to drain.
 
 This module intentionally keeps prompt construction abstract:
@@ -20,16 +20,16 @@ import logging
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping, Optional, Protocol
 
-from oz.attachments import SdkAttachment
+from cognix.attachments import SdkAttachment
 from .routing import RouteDecision
 from .skills import COMMON_SKILL_NAMES
 from .state import RunState, StateStore, save_run_state
 logger = logging.getLogger(__name__)
 
 
-# Workflow → role string accepted by ``oz.oz_client.build_agent_config``.
+# Workflow → role string accepted by ``cognix.cognix_client.build_agent_config``.
 # Triage and review runs use the dedicated ``review-triage`` environment when
-# the operator provides ``WARP_REVIEW_TRIAGE_ENVIRONMENT_ID``; the rest fall
+# the operator provides ``COGNIX_REVIEW_TRIAGE_ENVIRONMENT_ID``; the rest fall
 # back to the default environment.
 _REVIEW_TRIAGE_ROLE = "review-triage"
 _DEFAULT_ROLE = "default"
@@ -39,9 +39,9 @@ WORKFLOW_ROLES: Mapping[str, str] = {
     "review-pull-request": _REVIEW_TRIAGE_ROLE,
 }
 
-# Default repos for skill resolution. Each cloud agent run tells the Oz
+# Default repos for skill resolution. Each cloud agent run tells the Cognix
 # API where to fetch its core skill from via a fully qualified
-# ``<owner>/<repo>:<path>`` spec. Oz-specific workflow skills
+# ``<owner>/<repo>:<path>`` spec. Cognix-specific workflow skills
 # (``implement-issue``, ``verify-pr``, ``triage-issue``, etc.) remain in
 # the workflow-code repository. Generic base skills (``review-pr``,
 # ``check-impl-against-spec``, ``implement-specs``, and the
@@ -49,16 +49,16 @@ WORKFLOW_ROLES: Mapping[str, str] = {
 # repository.
 # Forks can override the workflow-code default by setting
 # ``WORKFLOW_CODE_REPOSITORY=owner/repo`` in the Vercel environment so
-# their fork's bundled Oz-specific skills are used instead.
+# their fork's bundled Cognix-specific skills are used instead.
 # Repo-local override skills (e.g. ``review-pr-local``) live in the
 # consuming repo and are referenced inside the prompt body, not via
 # this skill spec.
-_DEFAULT_WORKFLOW_CODE_REPOSITORY = "warpdotdev/oz-for-oss"
-_DEFAULT_COMMON_SKILLS_REPOSITORY = "warpdotdev/common-skills"
+_DEFAULT_WORKFLOW_CODE_REPOSITORY = "nrelab/cognix-for-oss"
+_DEFAULT_COMMON_SKILLS_REPOSITORY = "nrelab/common-skills"
 
 
 def _resolve_workflow_code_repo() -> str:
-    """Return the configured workflow-code repo slug (defaults to oz-for-oss)."""
+    """Return the configured workflow-code repo slug (defaults to cognix-for-oss)."""
     raw = os.environ.get("WORKFLOW_CODE_REPOSITORY", "").strip()
     if raw and "/" in raw:
         return raw
@@ -74,19 +74,19 @@ def _resolve_common_skills_repo() -> str:
 
 
 def cloud_skill_spec(skill_name: str, *, workflow_repo: str | None = None) -> str:
-    """Format *skill_name* into the ``<repo>:<path>`` spec the Oz API requires.
+    """Format *skill_name* into the ``<repo>:<path>`` spec the Cognix API requires.
 
     Pass-through when *skill_name* already contains a ``:`` separator.
     Otherwise: normalize the bare name into
     ``.agents/skills/<name>/SKILL.md`` and prepend either the common-skills
-    repo for shared base skills or the workflow-code repo for Oz-specific
+    repo for shared base skills or the workflow-code repo for Cognix-specific
     skills.
 
-    The Oz API rejects bare skill names with
+    The Cognix API rejects bare skill names with
     ``invalid skill_spec format: missing ':' separator``; this helper
     exists so the dispatcher can produce valid specs from inside the
     Vercel runtime, which has no filesystem access to the skill files
-    that ``oz.oz_client.skill_spec`` checks against in
+    that ``cognix.cognix_client.skill_spec`` checks against in
     workspace-backed invocations.
     """
     if not skill_name:
@@ -143,7 +143,7 @@ class DispatchRequest:
 class DispatchResult:
     """Outcome of a dispatch call.
 
-    ``run_id`` is the Oz run id returned by ``client.agent.run``.
+    ``run_id`` is the Cognix run id returned by ``client.agent.run``.
     ``state`` is the saved record so the caller can include the
     in-flight summary in logs.
     """
@@ -153,9 +153,9 @@ class DispatchResult:
 
 
 class AgentRunner(Protocol):
-    """Subset of the Oz SDK surface the dispatcher needs.
+    """Subset of the Cognix SDK surface the dispatcher needs.
 
-    The Oz Python SDK's ``client.agent.run(**kwargs)`` returns an
+    The Cognix Python SDK's ``client.agent.run(**kwargs)`` returns an
     object with at least a ``run_id`` attribute.
     """
 
@@ -216,7 +216,7 @@ def dispatch_run(
     )
     run_id = str(getattr(response, "run_id", "") or "")
     if not run_id:
-        raise RuntimeError("Oz agent.run response did not include a run_id")
+        raise RuntimeError("Cognix agent.run response did not include a run_id")
     payload_subset = dict(request.payload_subset)
     if request.on_dispatched is not None:
         try:

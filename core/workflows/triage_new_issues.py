@@ -8,8 +8,8 @@ from typing import Any, Mapping, TypedDict
 from github.GithubException import GithubException, UnknownObjectException
 from github.Repository import Repository
 
-from oz.env import workspace
-from oz.helpers import (
+from cognix.env import workspace
+from cognix.helpers import (
     get_field,
     _format_triage_session_link,
     format_triage_session_line,
@@ -18,13 +18,13 @@ from oz.helpers import (
     issue_has_prior_triage,
     WorkflowProgressComment,
 )
-from oz.attachments import text_attachment
-from oz.repo_local import (
+from cognix.attachments import text_attachment
+from cognix.repo_local import (
     format_repo_local_prompt_section,
     repo_local_skill_path_for_dispatch,
     resolve_repo_local_skill_path,
 )
-from oz.triage import (
+from cognix.triage import (
     decode_repo_text_file,
     dedupe_strings,
     extract_original_issue_report,
@@ -58,7 +58,7 @@ PRIMARY_TRIAGE_LABELS = {
 PRIORITY_LABELS = {"agent:priority-high", "priority:high"}
 REPRO_LABEL_PREFIX = "repro:"
 AGENT_PROHIBITED_LABELS = {"ready-to-implement", "ready-to-spec"}
-OZ_AGENT_METADATA_PREFIX = "<!-- oz-agent-metadata:"
+COGNIX_AGENT_METADATA_PREFIX = "<!-- cognix-agent-metadata:"
 TRIAGE_DISCLAIMER = "*This is my automated analysis and may be incorrect. A maintainer will verify the details.*"
 _ISSUE_BODY_ATTACHMENT = "issue_body.md"
 _ORIGINAL_REPORT_ATTACHMENT = "original_issue_report.md"
@@ -94,10 +94,10 @@ RESPONSE_FALLBACK_BODY = (
 )
 # Label applied to issues that cannot be resolved through OSS contributions
 # (billing, plan changes, refunds, subscription/account management, pricing,
-# payment issues) and must be escalated to the Warp support team. The triage
+# payment issues) and must be escalated to the Cognix support team. The triage
 # agent requests this label and sets ``close_issue`` so the workflow closes the
 # issue after posting the support-escalation comment.
-NEEDS_SUPPORT_LABEL = "warp:needs-support"
+NEEDS_SUPPORT_LABEL = "cognix:needs-support"
 
 
 def _lowercase_first(text: str) -> str:
@@ -211,7 +211,7 @@ def build_triage_prompt(
         - Infer the most likely root cause and relevant files from the current codebase when possible.
         - Identify the specific ambiguities that still require reporter input, especially when the issue is environment-sensitive, account/backend-sensitive, or framed with an unverified root-cause claim.
         - When an explicit triggering comment is present, treat it as additional triage guidance for this triage pass.
-        - Recognize reports that cannot be resolved through OSS contributions — billing inquiries, plan changes, refund requests, subscription or account management, pricing questions, and payment issues — and escalate them to the Warp support team instead of treating them as code defects.
+        - Recognize reports that cannot be resolved through OSS contributions — billing inquiries, plan changes, refund requests, subscription or account management, pricing questions, and payment issues — and escalate them to the Cognix support team instead of treating them as code defects.
 
         Output Requirements:
         - Use the repository's local `triage-issue` skill as the base workflow.
@@ -228,14 +228,14 @@ def build_triage_prompt(
             comment with a brief user-facing reply and a
             maintainer-only Reasoning expando. The workflow does NOT
             change any labels in this mode. Use it when the run was
-            triggered by an ``@oz-agent`` mention on an already-
+            triggered by an ``@cognix-agent`` mention on an already-
             triaged issue and the maintainer or reporter is asking a
             specific follow-up question rather than asking for a fresh
             triage. Be direct and precise; do not re-emit the triage
             shape's fields when you choose this mode.
         - Prefer labels from the `triage_config` object in `{_REPOSITORY_TRIAGE_CONTEXT_ATTACHMENT}`.
         - Classify every issue into at least one primary type ({primary_types_hint}). Tag regressions ("broke in recent version", "worked before"), crashes/panics/data loss, or security vulnerabilities with `agent:priority-high`.
-        - When the issue cannot be resolved through OSS contributions (billing inquiries, plan changes, refund requests, subscription or account management, pricing questions, payment issues), request the `warp:needs-support` label, set `close_issue` to `true`, and put a brief reporter-facing message in `statements` directing the user to contact Warp support (for example, "For plan changes or refund requests, please contact Warp support at support@warp.dev"). The workflow applies the label, posts that guidance as the triage comment, and closes the issue. Do not set `close_issue` for issues that can be addressed via OSS contributions; leave it `false` or omitted.
+        - When the issue cannot be resolved through OSS contributions (billing inquiries, plan changes, refund requests, subscription or account management, pricing questions, payment issues), request the `cognix:needs-support` label, set `close_issue` to `true`, and put a brief reporter-facing message in `statements` directing the user to contact Cognix support (for example, "For plan changes or refund requests, please contact Cognix support at support@cognix.dev"). The workflow applies the label, posts that guidance as the triage comment, and closes the issue. Do not set `close_issue` for issues that can be addressed via OSS contributions; leave it `false` or omitted.
         - If the report is underspecified, say so directly and use `needs-info` plus `repro:unknown` when justified.
         - When ambiguity remains, include a `follow_up_questions` array with up to 5 short, issue-specific questions for the original reporter. Before including any question, first attempt to answer it yourself through code inspection, documentation lookup, or web search. Only ask questions that you genuinely cannot resolve and that only the reporter would know — subjective intent, environment details personal to the reporter, or decisions requiring human judgment. Do not ask about externally verifiable technical facts. Do not ask for information that is already present, and do not use generic placeholders.
         - When the triage surfaces concise, reporter-facing findings worth sharing immediately — for example that the behavior appears fixed in a newer release, that a specific setting or workaround may help, or that the issue looks limited to a particular environment based on the current code — include them in the `statements` string. Keep it to 1-3 short sentences or markdown bullet items, and leave it empty when there are no high-confidence findings worth surfacing above the fold.
@@ -272,7 +272,7 @@ def build_triage_prompt(
         - Populate `issue_body` with the markdown triage summary that should be posted as a separate issue comment. Do not rewrite the original issue description, and do not include HTML metadata in `issue_body`.
         - Validate `triage_result.json` with `jq`.
         - Do not create issue comments or make other GitHub changes.
-        - After validating the JSON, upload `triage_result.json` as an Oz run artifact via `oz artifact upload triage_result.json` (or `oz-preview artifact upload triage_result.json` if the `oz` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
+        - After validating the JSON, upload `triage_result.json` as an Cognix run artifact via `cognix artifact upload triage_result.json` (or `cognix-preview artifact upload triage_result.json` if the `cognix` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
         """
     ).strip()
     # Append the fenced repo-local references after the base prompt so a
@@ -451,7 +451,7 @@ def extract_close_issue(result: Mapping[str, Any]) -> bool:
     The agent sets ``close_issue`` to ``true`` for reports that cannot be
     resolved through OSS contributions — billing inquiries, plan changes,
     refund requests, subscription/account management, pricing questions, and
-    payment issues — so the workflow can apply the ``warp:needs-support``
+    payment issues — so the workflow can apply the ``cognix:needs-support``
     label, post the support-escalation comment, and close the issue. Missing,
     non-boolean, and non-"true" string values normalize to ``False`` so the
     default behavior (leave the issue open) is unchanged for payloads that
@@ -593,9 +593,9 @@ def _record_triage_session_link(
     is_retriage: bool = False,
 ) -> None:
     """Triage-specific session link callback that uses replace_body for Stage 2."""
-    oz_run_id = getattr(run, "run_id", None) or ""
-    if oz_run_id:
-        progress.record_oz_run_id(str(oz_run_id))
+    cognix_run_id = getattr(run, "run_id", None) or ""
+    if cognix_run_id:
+        progress.record_cognix_run_id(str(cognix_run_id))
     session_link = getattr(run, "session_link", None) or ""
     if not session_link.strip():
         return
@@ -710,7 +710,7 @@ def _triage_summary_comment_metadata(issue_number: int) -> str:
     delete orphaned comments from previous workflow runs.
     """
     return (
-        '<!-- oz-agent-metadata: '
+        '<!-- cognix-agent-metadata: '
         f'{{"type":"issue-triage-summary","workflow":"{WORKFLOW_NAME}","issue":{issue_number}}} -->'
     )
 
@@ -722,7 +722,7 @@ def _follow_up_comment_metadata(issue_number: int) -> str:
     delete orphaned comments from previous workflow runs.
     """
     return (
-        '<!-- oz-agent-metadata: '
+        '<!-- cognix-agent-metadata: '
         f'{{"type":"issue-triage-follow-up","workflow":"{WORKFLOW_NAME}","issue":{issue_number}}} -->'
     )
 
@@ -766,7 +766,7 @@ def _duplicate_comment_metadata(issue_number: int) -> str:
     delete orphaned comments from previous workflow runs.
     """
     return (
-        '<!-- oz-agent-metadata: '
+        '<!-- cognix-agent-metadata: '
         f'{{"type":"issue-triage-duplicate","workflow":"{WORKFLOW_NAME}","issue":{issue_number}}} -->'
     )
 
@@ -780,7 +780,7 @@ def format_issue_comments(
     """Format non-managed issue comments for the triage prompt."""
     return format_issue_comments_for_prompt(
         comments,
-        metadata_prefix=OZ_AGENT_METADATA_PREFIX,
+        metadata_prefix=COGNIX_AGENT_METADATA_PREFIX,
         exclude_comment_id=exclude_comment_id,
     )
 
@@ -833,11 +833,11 @@ _ISSUE_TEMPLATE_DIR = ".github/ISSUE_TEMPLATE"
 
 
 def _decode_repo_text_file(repo_handle: Any, path: str) -> str | None:
-    """Backward-compatible alias for :func:`oz.triage.decode_repo_text_file`.
+    """Backward-compatible alias for :func:`cognix.triage.decode_repo_text_file`.
 
     Kept as a private name so existing test fixtures that patch
     ``workflows.triage_new_issues._decode_repo_text_file`` continue to
-    work after the implementation moved into ``oz.triage``.
+    work after the implementation moved into ``cognix.triage``.
     """
     return decode_repo_text_file(repo_handle, path)
 
@@ -871,7 +871,7 @@ def _load_triage_config_from_repo(repo_handle: Any) -> dict[str, Any]:
 def _discover_issue_templates_from_repo(repo_handle: Any) -> dict[str, Any]:
     """Return the issue template context for the consuming repo.
 
-    Mirrors :func:`oz.triage.discover_issue_templates`,
+    Mirrors :func:`cognix.triage.discover_issue_templates`,
     sourcing the templates from the GitHub API instead of a workspace
     checkout. Returns ``{"config": None, "templates": []}`` on any
     failure so the prompt's JSON serialization stays well-formed.

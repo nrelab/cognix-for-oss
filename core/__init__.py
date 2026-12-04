@@ -1,1 +1,1 @@
-"""Shared helpers for the Vercel-hosted Oz for OSS control plane."""
+"""Shared helpers for the Vercel-hosted Cognix for OSS control plane."""

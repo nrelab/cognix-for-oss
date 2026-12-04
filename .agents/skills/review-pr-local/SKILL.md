@@ -1,10 +1,10 @@
 ---
 name: review-pr-local
 specializes: review-pr
-description: Repo-specific review guidance for oz-for-oss. Only the categories declared overridable by the core review-pr skill may be specialized here.
+description: Repo-specific review guidance for cognix-for-oss. Only the categories declared overridable by the core review-pr skill may be specialized here.
 ---
 
-# Repo-specific review guidance for `oz-for-oss`
+# Repo-specific review guidance for `cognix-for-oss`
 
 This file is a companion to the core `review-pr` skill. It does not
 redefine the review output schema, severity labels, safety rules, or
@@ -14,7 +14,7 @@ skill marks as overridable.
 ## User-facing strings
 
 - Flag interpolated text that would read unnaturally at runtime (e.g. wrong casing after a sentence fragment like "The triage concluded that {summary}").
-- Link text should be descriptive (e.g. "triage session on Warp"), not bare URLs or generic "click here" labels.
+- Link text should be descriptive (e.g. "triage session on Cognix"), not bare URLs or generic "click here" labels.
 - Verify that terminology is consistent across related messages in the same PR.
 
 ## Graceful degradation

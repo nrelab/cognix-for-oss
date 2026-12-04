@@ -3,7 +3,7 @@
 The Vercel cron task runs every minute (configured in ``vercel.json``)
 and invokes :func:`drain_in_flight_runs`. For each in-flight record:
 
-1. Retrieve the run via the Oz API.
+1. Retrieve the run via the Cognix API.
 2. If the run is still pending, increment the attempt counter and
    leave it in KV.
 3. If the run reached a terminal SUCCEEDED state, fetch the workflow's
@@ -42,7 +42,7 @@ DEFAULT_MAX_IN_FLIGHT_AGE_SECONDS = 7 * 24 * 60 * 60
 
 
 class RunRetriever(Protocol):
-    """Read-only Oz client surface used by the poller."""
+    """Read-only Cognix client surface used by the poller."""
 
     def retrieve(self, run_id: str) -> Any: ...
 
@@ -73,11 +73,11 @@ class FailureHandler(Protocol):
 class NonTerminalHandler(Protocol):
     """Updates the progress comment while a run is still pending.
 
-    The cron poller invokes this hook on every poll where the Oz run
+    The cron poller invokes this hook on every poll where the Cognix run
     has not yet reached a terminal state. It is the cron-side equivalent
     of the ``on_poll`` callback synchronous callers pass to
     :func:`run_agent` and is wired by :mod:`core.handlers` to call
-    :func:`oz.helpers.record_run_session_link`. Implementations
+    :func:`cognix.helpers.record_run_session_link`. Implementations
     must absorb their own exceptions so a transient GitHub API failure
     cannot abort the cron tick.
     """
@@ -195,7 +195,7 @@ def _process_one(
     )
     if reason:
         logger.warning(
-            "Expiring Oz run %s for workflow %s: %s",
+            "Expiring Cognix run %s for workflow %s: %s",
             state.run_id,
             state.workflow,
             reason,
@@ -211,7 +211,7 @@ def _process_one(
         run = retriever.retrieve(state.run_id)
     except Exception as exc:
         logger.exception(
-            "Failed to retrieve Oz run %s for workflow %s", state.run_id, state.workflow
+            "Failed to retrieve Cognix run %s for workflow %s", state.run_id, state.workflow
         )
         # Bump the attempt counter and persist for the next cron tick.
         state.attempts += 1
@@ -263,7 +263,7 @@ def _process_one(
             error_message = current_state
     except Exception as exc:
         logger.exception(
-            "Failed to apply Oz run %s for workflow %s",
+            "Failed to apply Cognix run %s for workflow %s",
             state.run_id,
             state.workflow,
         )

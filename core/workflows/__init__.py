@@ -5,13 +5,13 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Mapping
 
-from oz.agent_workflow import (
+from cognix.agent_workflow import (
     ProgressCommentSpec,
     WorkflowDispatch,
     make_run_adapter,
 )
 
-from oz.helpers import ENFORCEMENT_COMMENT_RUN_ID
+from cognix.helpers import ENFORCEMENT_COMMENT_RUN_ID
 
 from core.routing import (
     MAX_DAILY_REVIEW_INVOCATIONS,
@@ -161,9 +161,9 @@ def _is_automation_user(user: Any) -> bool:
 def _explicit_review_invocations_in_window(
     pr: Any,
 ) -> tuple[int, datetime | None]:
-    """Count Oz review progress comments on *pr* within the rolling 24-hour window.
+    """Count Cognix review progress comments on *pr* within the rolling 24-hour window.
 
-    Each dispatched /warp-agent-review run produces one bot-authored issue comment
+    Each dispatched /cognix-agent-review run produces one bot-authored issue comment
     carrying the ``review-pull-request`` workflow metadata. Progress comments
     are the unit of counting; enforcement-only comments (identified by the
     ``pr-issue-state-enforcement`` run_id) are excluded because no review run
@@ -253,8 +253,8 @@ class ReviewWorkflow(BaseWorkflow):
         github_client: Any,
         workspace_path: Path | None = None,
     ) -> WorkflowDispatch | None:
-        from oz.helpers import format_review_start_line  # type: ignore[import-not-found]
-        from oz.ownership import OWNERSHIP_REPO  # type: ignore[import-not-found]
+        from cognix.helpers import format_review_start_line  # type: ignore[import-not-found]
+        from cognix.ownership import OWNERSHIP_REPO  # type: ignore[import-not-found]
         from workflows import review_pr as review_workflow  # type: ignore[import-not-found]
 
         owner, repo, full_name = _resolve_owner_repo(payload)
@@ -272,7 +272,7 @@ class ReviewWorkflow(BaseWorkflow):
                 # still honor the request rather than silently dropping a
                 # legitimate review trigger.
                 logger.exception(
-                    "Failed to count explicit /warp-agent-review invocations for %s PR #%s; allowing review",
+                    "Failed to count explicit /cognix-agent-review invocations for %s PR #%s; allowing review",
                     full_name,
                     pr_number,
                 )
@@ -285,7 +285,7 @@ class ReviewWorkflow(BaseWorkflow):
             )
             if invocation_count >= MAX_DAILY_REVIEW_INVOCATIONS:
                 logger.info(
-                    "Skipping /warp-agent-review for %s PR #%s: %s prior runs in window meets/exceeds daily limit %s",
+                    "Skipping /cognix-agent-review for %s PR #%s: %s prior runs in window meets/exceeds daily limit %s",
                     full_name,
                     pr_number,
                     invocation_count,
@@ -293,7 +293,7 @@ class ReviewWorkflow(BaseWorkflow):
                 )
                 try:
                     repo_handle.get_issue(pr_number).create_comment(
-                        f"You've used all {MAX_DAILY_REVIEW_INVOCATIONS} `/warp-agent-review` slots "
+                        f"You've used all {MAX_DAILY_REVIEW_INVOCATIONS} `/cognix-agent-review` slots "
                         f"for the current 24-hour window.{retry_suffix}"
                     )
                 except Exception:
@@ -306,7 +306,7 @@ class ReviewWorkflow(BaseWorkflow):
             if invocation_count == MAX_DAILY_REVIEW_INVOCATIONS - 1:
                 try:
                     repo_handle.get_issue(pr_number).create_comment(
-                        f"This is your last `/warp-agent-review` for the current 24-hour window.{retry_suffix}"
+                        f"This is your last `/cognix-agent-review` for the current 24-hour window.{retry_suffix}"
                     )
                 except Exception:
                     logger.exception(
@@ -325,13 +325,13 @@ class ReviewWorkflow(BaseWorkflow):
             return None
         # Resolve the ownership-areas repo handle through the same
         # payload-keyed ``github_client``. When the org-wide install on
-        # ``warpdotdev`` covers both the consuming repo and
-        # ``warp-ownership``, one token reads both. The slug is hardcoded
-        # to ``warpdotdev/warp-ownership`` since this integration is
+        # ``nrelab`` covers both the consuming repo and
+        # ``cognix-ownership``, one token reads both. The slug is hardcoded
+        # to ``nrelab/cognix-ownership`` since this integration is
         # scoped to that repo. Failures here are logged and treated as
         # "ownership areas unavailable" so the review still dispatches
         # against the legacy STAKEHOLDERS prompt for consumers outside
-        # the warpdotdev org or installs without access.
+        # the nrelab org or installs without access.
         ownership_repo_handle: Any | None = None
         try:
             ownership_repo_handle = github_client.get_repo(OWNERSHIP_REPO)
@@ -386,7 +386,7 @@ class ReviewWorkflow(BaseWorkflow):
         )
 
     def load_artifact(self, run_id: str) -> dict[str, Any]:
-        from oz.artifacts import load_review_artifact  # type: ignore[import-not-found]
+        from cognix.artifacts import load_review_artifact  # type: ignore[import-not-found]
 
         return load_review_artifact(run_id)
 
@@ -565,7 +565,7 @@ class VerifyWorkflow(BaseWorkflow):
                 repo=repo,
                 issue_number=pr_number,
                 workflow=self.workflow,
-                start_line="I'm running `/oz-verify` for this pull request using the repository's verification-enabled skills.",
+                start_line="I'm running `/cognix-verify` for this pull request using the repository's verification-enabled skills.",
                 requester_login=requester,
                 event_payload=payload,
             ),
@@ -577,13 +577,13 @@ class VerifyWorkflow(BaseWorkflow):
         )
 
     def load_artifact(self, run_id: str) -> dict[str, Any]:
-        from oz.artifacts import load_run_artifact  # type: ignore[import-not-found]
+        from cognix.artifacts import load_run_artifact  # type: ignore[import-not-found]
         from workflows.verify_pr_comment import VERIFICATION_REPORT_FILENAME  # type: ignore[import-not-found]
 
         return load_run_artifact(run_id, filename=VERIFICATION_REPORT_FILENAME)
 
     def apply_result(self, repo_handle: Any, *, context: Mapping[str, Any], run: Any, result: Mapping[str, Any], progress: Any, github_client: Any | None = None) -> None:
-        from oz.verification import list_downloadable_verification_artifacts  # type: ignore[import-not-found]
+        from cognix.verification import list_downloadable_verification_artifacts  # type: ignore[import-not-found]
         from workflows.verify_pr_comment import VERIFICATION_REPORT_FILENAME, apply_verification_result  # type: ignore[import-not-found]
 
         apply_verification_result(
@@ -610,7 +610,7 @@ class TriageWorkflow(BaseWorkflow):
         github_client: Any,
         workspace_path: Path | None = None,
     ) -> WorkflowDispatch:
-        from oz.helpers import format_triage_start_line, triggering_comment_prompt_text  # type: ignore[import-not-found]
+        from cognix.helpers import format_triage_start_line, triggering_comment_prompt_text  # type: ignore[import-not-found]
         from workflows import triage_new_issues as triage_workflow  # type: ignore[import-not-found]
 
         owner, repo, full_name = _resolve_owner_repo(payload)
@@ -658,7 +658,7 @@ class TriageWorkflow(BaseWorkflow):
         )
 
     def load_artifact(self, run_id: str) -> dict[str, Any]:
-        from oz.artifacts import load_triage_artifact  # type: ignore[import-not-found]
+        from cognix.artifacts import load_triage_artifact  # type: ignore[import-not-found]
 
         return load_triage_artifact(run_id)
 
@@ -685,7 +685,7 @@ class CreateSpecWorkflow(BaseWorkflow):
         github_client: Any,
         workspace_path: Path | None = None,
     ) -> WorkflowDispatch:
-        from oz.helpers import triggering_comment_prompt_text  # type: ignore[import-not-found]
+        from cognix.helpers import triggering_comment_prompt_text  # type: ignore[import-not-found]
         from workflows import create_spec_from_issue as create_spec_workflow  # type: ignore[import-not-found]
 
         owner, repo, full_name = _resolve_owner_repo(payload)
@@ -751,7 +751,7 @@ class CreateImplementationWorkflow(BaseWorkflow):
         github_client: Any,
         workspace_path: Path | None = None,
     ) -> WorkflowDispatch:
-        from oz.helpers import triggering_comment_prompt_text  # type: ignore[import-not-found]
+        from cognix.helpers import triggering_comment_prompt_text  # type: ignore[import-not-found]
         from workflows import create_implementation_from_issue as implementation_workflow  # type: ignore[import-not-found]
 
         owner, repo, full_name = _resolve_owner_repo(payload)
@@ -816,7 +816,7 @@ class PlanApprovedWorkflow(CreateImplementationWorkflow):
         github_client: Any,
         workspace_path: Path | None = None,
     ) -> WorkflowDispatch:
-        from oz.helpers import resolve_issue_number_for_pr  # type: ignore[import-not-found]
+        from cognix.helpers import resolve_issue_number_for_pr  # type: ignore[import-not-found]
         from workflows import create_implementation_from_issue as implementation_workflow  # type: ignore[import-not-found]
 
         owner, repo, full_name = _resolve_owner_repo(payload)

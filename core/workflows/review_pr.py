@@ -11,7 +11,7 @@ from typing import Any, Mapping, TypedDict
 from github.File import File
 from github.GithubException import GithubException
 from github.Repository import Repository
-from oz.helpers import (
+from cognix.helpers import (
     build_comment_body,
     comment_metadata,
     ENFORCEMENT_COMMENT_RUN_ID,
@@ -19,7 +19,7 @@ from oz.helpers import (
     get_label_name,
     get_login,
     is_automation_user,
-    is_oz_bot_user,
+    is_cognix_bot_user,
     is_spec_only_pr,
     ORG_MEMBER_ASSOCIATIONS,
     POWERED_BY_SUFFIX,
@@ -28,18 +28,18 @@ from oz.helpers import (
     resolve_spec_context_for_pr_via_api,
     WorkflowProgressComment,
 )
-from oz.attachments import text_attachment
-from oz.ownership import (
+from cognix.attachments import text_attachment
+from cognix.ownership import (
     OwnershipArea,
     format_ownership_areas_for_prompt,
     load_ownership_areas_from_repo,
     ownership_area_lookup,
 )
-from oz.repo_local import (
+from cognix.repo_local import (
     format_repo_local_prompt_section,
     repo_local_skill_path_for_dispatch,
 )
-from oz.review_validation import (
+from cognix.review_validation import (
     HUNK_HEADER_PATTERN,
     ReviewComment,
     build_diff_maps_from_annotated_diff,
@@ -50,7 +50,7 @@ from oz.review_validation import (
     serialize_diff_content_map as _serialize_diff_content_map,
     serialize_diff_line_map as _serialize_diff_line_map,
 )
-from oz.triage import (
+from cognix.triage import (
     decode_repo_text_file,
     format_stakeholders_for_prompt,
     load_stakeholders_from_repo,
@@ -88,7 +88,7 @@ _REVIEW_ATTACHMENT_PAYLOAD_FIELDS = {
 _READY_TO_SPEC_LABEL = "ready-to-spec"
 _READY_TO_IMPLEMENT_LABEL = "ready-to-implement"
 _READY_LABELS = frozenset({_READY_TO_SPEC_LABEL, _READY_TO_IMPLEMENT_LABEL})
-_RESERVED_INTERNAL_LABEL = "warp:reserved-internal"
+_RESERVED_INTERNAL_LABEL = "cognix:reserved-internal"
 
 # Allowed values for the agent-supplied ``verdict`` field on ``review.json``.
 _VERDICT_APPROVE = "APPROVE"
@@ -125,7 +125,7 @@ def _is_non_member_pr(pr: Any) -> bool:
     matching ``.github/STAKEHOLDERS`` entry. Member/collaborator PRs keep
     the existing ``COMMENT``-only behavior.
 
-    PRs authored by automation accounts (bots, including the Oz bot
+    PRs authored by automation accounts (bots, including the Cognix bot
     reviewing its own PRs) always fall back to ``COMMENT`` without a
     reviewer request. Likewise, when ``author_association`` is missing,
     empty, or not a string we cannot positively classify the author as a
@@ -257,8 +257,8 @@ def check_pr_issue_state_for_review(
         if status.is_reserved_internal
     ]
     return {
-        # Note: in practice, we don't expect triagers to assign both `ready-to-spec/implement` and `warp:reserved-internal` together.
-        # But if they do, we block the PR from being reviewed until `warp:reserved-internal` is removed.
+        # Note: in practice, we don't expect triagers to assign both `ready-to-spec/implement` and `cognix:reserved-internal` together.
+        # But if they do, we block the PR from being reviewed until `cognix:reserved-internal` is removed.
         "allowed": bool(ready_issue_numbers) and not bool(reserved_internal_issue_numbers),
         "spec_only": spec_only,
         "required_label": required_label,
@@ -308,7 +308,7 @@ def _format_pr_issue_state_failure_message(
         issue_text = _format_issue_numbers(reserved_internal_issue_numbers)
         sections.append(
             f"This PR is linked to {issue_text}, which is marked "
-            f"`{_RESERVED_INTERNAL_LABEL}`. That label means the Warp team is "
+            f"`{_RESERVED_INTERNAL_LABEL}`. That label means the Cognix team is "
             "reserving the work for internal implementation or alignment, so "
             "we are not accepting contributor PRs for it right now."
         )
@@ -319,25 +319,25 @@ def _format_pr_issue_state_failure_message(
         )
     elif issue_numbers:
         sections.append(
-            "Every PR must be linked to a same-repo issue before Oz can review it."
+            "Every PR must be linked to a same-repo issue before Cognix can review it."
         )
         issue_text = _format_issue_numbers(issue_numbers)
         sections.append(
             f"This PR is linked to {issue_text}, but no linked issue is marked "
             f"`{required_label}` yet. Only repository maintainers apply that label, "
             "so please wait for a maintainer to mark the issue. Once it is marked, "
-            "push a new commit or comment `/warp-agent-review` to re-trigger review."
+            "push a new commit or comment `/cognix-agent-review` to re-trigger review."
         )
     else:
         sections.append(
-            "Every PR must be linked to a same-repo issue before Oz can review it."
+            "Every PR must be linked to a same-repo issue before Cognix can review it."
         )
         sections.append(
             "**Next step:** open or find a same-repo issue describing this change, "
             "then link it to this PR by adding `Closes #123` to the PR description "
             "(or using the \"Development\" sidebar on GitHub). A maintainer will "
             f"mark the issue `{required_label}` when it is ready. Once it is marked, "
-            "comment `/warp-agent-review` to re-trigger review."
+            "comment `/cognix-agent-review` to re-trigger review."
         )
     if contributing_url:
         sections.append(
@@ -446,7 +446,7 @@ def _is_team_slug(login: str) -> bool:
     """Return True when *login* looks like an ``org/team`` team slug.
 
     GitHub user logins never contain ``/``, so any entry of the form
-    ``warpdotdev/oss-maintainers`` (with or without a leading ``@``)
+    ``nrelab/oss-maintainers`` (with or without a leading ``@``)
     is a team reference that must be routed through the
     ``team_reviewers`` API parameter instead of ``reviewers``.
     """
@@ -798,30 +798,30 @@ def _resolve_recommended_reviewers(
 
 
 # Hint appended to review-related comments so reviewers know they can
-# request another review by commenting ``/warp-agent-review`` on the PR,
+# request another review by commenting ``/cognix-agent-review`` on the PR,
 # subject to the per-PR throttle enforced by ``resolve_review_context``.
 RETRIGGER_HINT = (
-    "Comment `/warp-agent-review` on this pull request to retrigger a review "
+    "Comment `/cognix-agent-review` on this pull request to retrigger a review "
     "(up to 3 times on the same pull request)."
 )
 
-# The pre-rename form of ``RETRIGGER_HINT``. Historical Oz reviews on
+# The pre-rename form of ``RETRIGGER_HINT``. Historical Cognix reviews on
 # existing PRs still carry this exact text, so
-# ``_is_stale_oz_changes_requested_review`` must keep matching it to
+# ``_is_stale_cognix_changes_requested_review`` must keep matching it to
 # continue dismissing stale request-changes reviews posted before the
 # command was renamed.
 _LEGACY_RETRIGGER_HINT = (
-    "Comment `/oz-review` on this pull request to retrigger a review "
+    "Comment `/cognix-review` on this pull request to retrigger a review "
     "(up to 3 times on the same pull request)."
 )
 
 _STALE_REVIEW_DISMISSAL_MESSAGE = (
-    "Oz no longer requests changes for this pull request after the latest automated review."
+    "Cognix no longer requests changes for this pull request after the latest automated review."
 )
 
 
 def _with_retrigger_hint(message: str) -> str:
-    """Append the ``/warp-agent-review`` retrigger hint to a progress message."""
+    """Append the ``/cognix-agent-review`` retrigger hint to a progress message."""
     base = message.rstrip()
     if not base:
         return RETRIGGER_HINT
@@ -847,8 +847,8 @@ def _format_review_completion_message(
     return _with_retrigger_hint(base)
 
 
-def _is_stale_oz_changes_requested_review(review: Any) -> bool:
-    """Return whether *review* is an active Oz-authored request-changes review."""
+def _is_stale_cognix_changes_requested_review(review: Any) -> bool:
+    """Return whether *review* is an active Cognix-authored request-changes review."""
     state = str(getattr(review, "state", "") or "").strip().upper()
     if state != "CHANGES_REQUESTED":
         return False
@@ -862,25 +862,25 @@ def _is_stale_oz_changes_requested_review(review: Any) -> bool:
     )
 
 
-def _dismiss_stale_oz_changes_requested_reviews(
+def _dismiss_stale_cognix_changes_requested_reviews(
     pr: Any,
     *,
     owner: str,
     repo: str,
 ) -> int:
-    """Dismiss active Oz ``REQUEST_CHANGES`` reviews that are stale after approval.
+    """Dismiss active Cognix ``REQUEST_CHANGES`` reviews that are stale after approval.
 
-    Oz posts real ``REQUEST_CHANGES`` reviews for non-member PR rejections so
+    Cognix posts real ``REQUEST_CHANGES`` reviews for non-member PR rejections so
     GitHub blocks merge until the requested changes are addressed. When a later
-    review verdict is ``APPROVE``, dismiss those older Oz-authored reviews so the
+    review verdict is ``APPROVE``, dismiss those older Cognix-authored reviews so the
     PR no longer remains blocked by obsolete automated feedback. Human reviews
-    and non-Oz reviews are intentionally left untouched.
+    and non-Cognix reviews are intentionally left untouched.
     """
     try:
         reviews = list(pr.get_reviews())
     except Exception:
         logger.exception(
-            "review-pr: failed to list reviews before dismissing stale Oz changes-requested reviews for %s/%s PR #%s",
+            "review-pr: failed to list reviews before dismissing stale Cognix changes-requested reviews for %s/%s PR #%s",
             owner,
             repo,
             getattr(pr, "number", "unknown"),
@@ -889,7 +889,7 @@ def _dismiss_stale_oz_changes_requested_reviews(
 
     dismissed = 0
     for review in reviews:
-        if not _is_stale_oz_changes_requested_review(review):
+        if not _is_stale_cognix_changes_requested_review(review):
             continue
         review_id = getattr(review, "id", "unknown")
         try:
@@ -897,7 +897,7 @@ def _dismiss_stale_oz_changes_requested_reviews(
             dismissed += 1
         except Exception:
             logger.exception(
-                "review-pr: failed to dismiss stale Oz changes-requested review %s for %s/%s PR #%s",
+                "review-pr: failed to dismiss stale Cognix changes-requested review %s for %s/%s PR #%s",
                 review_id,
                 owner,
                 repo,
@@ -917,7 +917,7 @@ def _format_non_member_review_section(
     """Render the reviewer-selection section of the agent prompt.
 
     When ``ownership_areas_loaded`` is true, instruct the agent to return
-    a single ``recommended_area`` from the parsed ``warpdotdev/warp-ownership``
+    a single ``recommended_area`` from the parsed ``nrelab/cognix-ownership``
     list. Vercel deterministically maps that area to one owner at apply
     time, with ``.github/STAKEHOLDERS`` shown as the explicit fallback
     source. When ownership areas are unavailable (fetch failure, empty
@@ -926,7 +926,7 @@ def _format_non_member_review_section(
 
     ``is_non_member`` controls the REJECT outcome wording so it matches
     :func:`apply_review_result`: non-member PRs get a blocking
-    ``REQUEST_CHANGES`` review on reject, while the Oz bot's own PRs only
+    ``REQUEST_CHANGES`` review on reject, while the Cognix bot's own PRs only
     get a ``COMMENT`` so they never appear merge-blocked.
     """
     reject_outcome_line = (
@@ -948,7 +948,7 @@ def _format_non_member_review_section(
             - Use `.github/STAKEHOLDERS` only as the fallback source when you cannot confidently choose exactly one ownership area.
             - Do not call GitHub yourself to post the review or request reviewers.
 
-            Ownership Areas (from `warpdotdev/warp-ownership`):
+            Ownership Areas (from `nrelab/cognix-ownership`):
             {ownership_areas_block}
 
             Fallback Stakeholders (from `.github/STAKEHOLDERS`):
@@ -1312,8 +1312,8 @@ class ReviewContext(TypedDict):
     pr_assignee_reviewers: list[str]
     # Ownership-areas snapshot taken at dispatch time. ``ownership_areas`` is
     # a JSON-serializable list of ``{name, owners, matches}`` dicts derived
-    # from ``warpdotdev/warp-ownership/ownership-areas/*.md`` via
-    # :func:`oz.ownership.load_ownership_areas_from_repo`. The apply step
+    # from ``nrelab/cognix-ownership/ownership-areas/*.md`` via
+    # :func:`cognix.ownership.load_ownership_areas_from_repo`. The apply step
     # rebuilds :class:`OwnershipArea` instances from this snapshot to map
     # the agent's ``recommended_area`` back to an owner deterministically.
     ownership_areas: list[dict[str, Any]]
@@ -1424,11 +1424,11 @@ def gather_review_context(
         else ""
     )
     is_non_member = _is_non_member_pr(pr) and not spec_only
-    # The Oz bot's own PRs and external-contributor PRs require a human
+    # The Cognix bot's own PRs and external-contributor PRs require a human
     # reviewer. Other automation accounts are excluded
-    # so Oz does not override their own reviewer-assignment conventions.
+    # so Cognix does not override their own reviewer-assignment conventions.
     requires_human_reviewer = (
-        is_oz_bot_user(getattr(pr, "user", None)) or _is_non_member_pr(pr)
+        is_cognix_bot_user(getattr(pr, "user", None)) or _is_non_member_pr(pr)
     )
     pr_author_login = str(
         getattr(getattr(pr, "user", None), "login", "") or ""
@@ -1456,7 +1456,7 @@ def gather_review_context(
             # explicit in the dispatch prompt.
             stakeholders_entries = load_stakeholders_from_repo(github)
             stakeholders_block = format_stakeholders_for_prompt(stakeholders_entries)
-            # Prefer the canonical ``warpdotdev/warp-ownership`` mapping when
+            # Prefer the canonical ``nrelab/cognix-ownership`` mapping when
             # an ownership-repo client is wired in. The agent picks one area
             # from the parsed list; Vercel resolves the area to an owner
             # deterministically at apply time.
@@ -1467,7 +1467,7 @@ def gather_review_context(
                         ownership_repo_handle
                     )
                 except Exception:
-                    # Fail open: any unexpected error pulling warp-ownership
+                    # Fail open: any unexpected error pulling cognix-ownership
                     # falls through to the STAKEHOLDERS prompt block below.
                     logger.exception(
                         "review-pr: failed to load ownership areas; falling back to STAKEHOLDERS"
@@ -1668,7 +1668,7 @@ def build_review_prompt_for_dispatch(context: Mapping[str, Any]) -> str:
         - Use the attached `{_PR_DIFF_ATTACHMENT}` exactly as the diff input when validating `review.json`.
         {ownership_artifact_instruction}- Run the validator bundled with the shared `review-pr` skill after creating `review.json`. If common skills are installed at `.agents/skills/review-pr`, run `{validator_command}`; otherwise locate `validate_review_json.py` under the packaged shared `review-pr` skill directory and run that copy with the same arguments. Fix every reported error before upload.
         {ownership_validation_instruction}- Do not post the final review directly.
-        - After you create and validate `review.json`, upload it as an Oz run artifact via `oz artifact upload {_REVIEW_OUTPUT_FILENAME}` (or `oz-preview artifact upload {_REVIEW_OUTPUT_FILENAME}` if the `oz` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
+        - After you create and validate `review.json`, upload it as an Cognix run artifact via `cognix artifact upload {_REVIEW_OUTPUT_FILENAME}` (or `cognix-preview artifact upload {_REVIEW_OUTPUT_FILENAME}` if the `cognix` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
         """
     ).strip()
     repo_local_section = str(context.get("repo_local_section") or "").rstrip()
@@ -1709,7 +1709,7 @@ def apply_review_result(
     pr_number = int(context["pr_number"])
     requester = str(context.get("requester") or "")
     is_non_member = bool(context.get("is_non_member"))
-    # Human reviewer escalation for the Oz bot's own PRs and external-contributor PRs is
+    # Human reviewer escalation for the Cognix bot's own PRs and external-contributor PRs is
     # controlled by the requires_human_reviewer flag. For backward compatibility with older
     # serialized contexts, is_non_member is used as a fallback if the flag is missing.
     requires_human_reviewer = bool(
@@ -1750,7 +1750,7 @@ def apply_review_result(
     verdict = _parse_verdict(result)
     # On non-member REJECT we emit a real GitHub ``REQUEST_CHANGES``
     # review action. Member/collaborator PRs always keep the
-    # ``COMMENT``-only behavior, ignoring the agent verdict so Oz never
+    # ``COMMENT``-only behavior, ignoring the agent verdict so Cognix never
     # leaves blocking review feedback on organization-member PRs.
     event = (
         "REQUEST_CHANGES"
@@ -1798,7 +1798,7 @@ def apply_review_result(
     else:
         recommended_reviewers = []
     if verdict == _VERDICT_APPROVE:
-        _dismiss_stale_oz_changes_requested_reviews(
+        _dismiss_stale_cognix_changes_requested_reviews(
             pr,
             owner=owner,
             repo=repo,

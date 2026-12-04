@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Any, Mapping, Protocol
 
-from oz.attachments import SdkAttachment
+from cognix.attachments import SdkAttachment
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ class ProgressCommentSpec:
 
 @dataclass(frozen=True)
 class WorkflowDispatch:
-    """Workflow-specific data required to dispatch an Oz agent run."""
+    """Workflow-specific data required to dispatch an Cognix agent run."""
 
     workflow: str
     repo: str
@@ -84,8 +84,8 @@ class AgentWorkflow(Protocol):
 
 
 def create_progress_comment(spec: ProgressCommentSpec, *, run_id: str) -> Any:
-    """Create the progress comment for a dispatched run using the Oz run id."""
-    from oz.helpers import WorkflowProgressComment  # type: ignore[import-not-found]
+    """Create the progress comment for a dispatched run using the Cognix run id."""
+    from cognix.helpers import WorkflowProgressComment  # type: ignore[import-not-found]
 
     progress = WorkflowProgressComment(
         spec.repo_handle,
@@ -102,7 +102,7 @@ def create_progress_comment(spec: ProgressCommentSpec, *, run_id: str) -> Any:
     if spec.start_line:
         progress.start(spec.start_line)
     elif spec.comment_id:
-        progress.record_oz_run_id(run_id)
+        progress.record_cognix_run_id(run_id)
     return progress
 
 

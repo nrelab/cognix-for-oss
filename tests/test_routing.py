@@ -1,9 +1,9 @@
 """Tests for ``core.routing``.
 
-The webhook router owns every issue-driven and PR-driven Oz workflow
+The webhook router owns every issue-driven and PR-driven Cognix workflow
 that the deleted ``.github/workflows/`` adapters used to host. These
 tests cover the routes the webhook actually delivers and confirm that
-out-of-band variants (non-Oz assignees, mismatched labels, etc.) are
+out-of-band variants (non-Cognix assignees, mismatched labels, etc.) are
 dropped with a descriptive reason rather than dispatched anyway.
 """
 
@@ -15,7 +15,7 @@ from . import conftest  # noqa: F401
 
 from core.routing import (
     AUTO_IMPLEMENT_LABEL,
-    OZ_AGENT_LOGIN,
+    COGNIX_AGENT_LOGIN,
     RouteDecision,
     WORKFLOW_ANNOUNCE_READY_ISSUE,
     WORKFLOW_CANCEL_REVIEW_RUNS,
@@ -118,7 +118,7 @@ class IssuesEventTest(unittest.TestCase):
                 "action": "opened",
                 "issue": _issue(
                     user={
-                        "login": "warp-dev-github-integration[bot]",
+                        "login": "cognix-dev-github-integration[bot]",
                         "type": "Bot",
                     }
                 ),
@@ -133,13 +133,13 @@ class IssuesEventTest(unittest.TestCase):
                 "action": "opened",
                 "issue": _issue(
                     user={
-                        "login": "warp-dev-github-integration[bot]",
+                        "login": "cognix-dev-github-integration[bot]",
                         "type": "Bot",
                     }
                 ),
             },
             triage_bot_author_allowlist=frozenset(
-                {"warp-dev-github-integration[bot]"}
+                {"cognix-dev-github-integration[bot]"}
             ),
         )
         self.assertEqual(decision.workflow, WORKFLOW_TRIAGE_NEW_ISSUES)
@@ -153,13 +153,13 @@ class IssuesEventTest(unittest.TestCase):
                 "action": "opened",
                 "issue": _issue(
                     user={
-                        "login": "Warp-Dev-GitHub-Integration[Bot]",
+                        "login": "Cognix-Dev-GitHub-Integration[Bot]",
                         "type": "Bot",
                     }
                 ),
             },
             triage_bot_author_allowlist=frozenset(
-                {"warp-dev-github-integration[bot]"}
+                {"cognix-dev-github-integration[bot]"}
             ),
         )
         self.assertEqual(decision.workflow, WORKFLOW_TRIAGE_NEW_ISSUES)
@@ -181,21 +181,21 @@ class IssuesEventTest(unittest.TestCase):
             decision.workflow, WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE
         )
 
-    def test_oz_agent_assigned_to_ready_to_implement_routes_to_create_implementation(
+    def test_cognix_agent_assigned_to_ready_to_implement_routes_to_create_implementation(
         self,
     ) -> None:
         # Maintainer-driven assignment is the canonical way to kick
-        # off implementation: oz-agent gets assigned, the
+        # off implementation: cognix-agent gets assigned, the
         # ``ready-to-implement`` label is already present, and the
         # webhook fires the create-implementation workflow.
         decision = route_event(
             "issues",
             {
                 "action": "assigned",
-                "assignee": {"login": OZ_AGENT_LOGIN},
+                "assignee": {"login": COGNIX_AGENT_LOGIN},
                 "issue": _issue(
                     labels=["triaged", "ready-to-implement"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
@@ -203,23 +203,23 @@ class IssuesEventTest(unittest.TestCase):
             decision.workflow, WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE
         )
 
-    def test_oz_agent_assigned_to_ready_to_spec_routes_to_create_spec(self) -> None:
+    def test_cognix_agent_assigned_to_ready_to_spec_routes_to_create_spec(self) -> None:
         decision = route_event(
             "issues",
             {
                 "action": "assigned",
-                "assignee": {"login": OZ_AGENT_LOGIN},
+                "assignee": {"login": COGNIX_AGENT_LOGIN},
                 "issue": _issue(
                     labels=["triaged", "ready-to-spec"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_CREATE_SPEC_FROM_ISSUE)
 
-    def test_oz_agent_self_assignment_from_app_bot_is_dropped(self) -> None:
+    def test_cognix_agent_self_assignment_from_app_bot_is_dropped(self) -> None:
         # The implementation workflow may best-effort assign
-        # ``oz-agent`` while handling an issue-comment mention. GitHub
+        # ``cognix-agent`` while handling an issue-comment mention. GitHub
         # then emits a separate ``issues.assigned`` webhook authored by
         # the GitHub App bot; routing that event would start a second
         # implementation run for the same issue.
@@ -227,30 +227,30 @@ class IssuesEventTest(unittest.TestCase):
             "issues",
             {
                 "action": "assigned",
-                "assignee": {"login": OZ_AGENT_LOGIN},
-                "sender": {"login": "oz-for-oss[bot]", "type": "Bot"},
+                "assignee": {"login": COGNIX_AGENT_LOGIN},
+                "sender": {"login": "cognix-for-oss[bot]", "type": "Bot"},
                 "issue": _issue(
                     labels=["triaged", "ready-to-implement"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
         self.assertIsNone(decision.workflow)
         self.assertIn("self-assignment", decision.reason)
 
-    def test_oz_agent_self_assignment_from_oz_agent_sender_is_dropped(self) -> None:
+    def test_cognix_agent_self_assignment_from_cognix_agent_sender_is_dropped(self) -> None:
         # GitHub issue timelines can surface the actor for the same
-        # app-driven assignment as ``oz-agent``. Treat that as the same
+        # app-driven assignment as ``cognix-agent``. Treat that as the same
         # self-assignment loop while preserving maintainer senders.
         decision = route_event(
             "issues",
             {
                 "action": "assigned",
-                "assignee": {"login": OZ_AGENT_LOGIN},
-                "sender": {"login": OZ_AGENT_LOGIN, "type": "User"},
+                "assignee": {"login": COGNIX_AGENT_LOGIN},
+                "sender": {"login": COGNIX_AGENT_LOGIN, "type": "User"},
                 "issue": _issue(
                     labels=["triaged", "ready-to-implement"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
@@ -268,10 +268,10 @@ class IssuesEventTest(unittest.TestCase):
             "issues",
             {
                 "action": "assigned",
-                "assignee": {"login": OZ_AGENT_LOGIN},
+                "assignee": {"login": COGNIX_AGENT_LOGIN},
                 "issue": _issue(
                     labels=["triaged", "ready-to-spec", "ready-to-implement"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
@@ -279,7 +279,7 @@ class IssuesEventTest(unittest.TestCase):
             decision.workflow, WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE
         )
 
-    def test_issues_assigned_for_non_oz_agent_is_dropped(self) -> None:
+    def test_issues_assigned_for_non_cognix_agent_is_dropped(self) -> None:
         # Maintainers assigning a human use this event for their own
         # tracking; the bot must stay out of it even when the issue
         # carries a lifecycle label.
@@ -294,23 +294,23 @@ class IssuesEventTest(unittest.TestCase):
             },
         )
         self.assertIsNone(decision.workflow)
-        self.assertIn("non-oz-agent", decision.reason)
+        self.assertIn("non-cognix-agent", decision.reason)
 
     def test_issues_assigned_without_lifecycle_label_is_dropped(self) -> None:
         decision = route_event(
             "issues",
             {
                 "action": "assigned",
-                "assignee": {"login": OZ_AGENT_LOGIN},
+                "assignee": {"login": COGNIX_AGENT_LOGIN},
                 "issue": _issue(
-                    labels=["triaged"], assignees=[OZ_AGENT_LOGIN]
+                    labels=["triaged"], assignees=[COGNIX_AGENT_LOGIN]
                 ),
             },
         )
         self.assertIsNone(decision.workflow)
         self.assertIn("ready-to", decision.reason)
 
-    def test_ready_to_implement_label_added_with_oz_agent_assignee_routes_to_create_implementation(
+    def test_ready_to_implement_label_added_with_cognix_agent_assignee_routes_to_create_implementation(
         self,
     ) -> None:
         decision = route_event(
@@ -320,7 +320,7 @@ class IssuesEventTest(unittest.TestCase):
                 "label": {"name": "ready-to-implement"},
                 "issue": _issue(
                     labels=["triaged", "ready-to-implement"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
@@ -328,7 +328,7 @@ class IssuesEventTest(unittest.TestCase):
             decision.workflow, WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE
         )
 
-    def test_ready_to_spec_label_added_with_oz_agent_assignee_routes_to_create_spec(
+    def test_ready_to_spec_label_added_with_cognix_agent_assignee_routes_to_create_spec(
         self,
     ) -> None:
         decision = route_event(
@@ -338,14 +338,14 @@ class IssuesEventTest(unittest.TestCase):
                 "label": {"name": "ready-to-spec"},
                 "issue": _issue(
                     labels=["triaged", "ready-to-spec"],
-                    assignees=[OZ_AGENT_LOGIN],
+                    assignees=[COGNIX_AGENT_LOGIN],
                 ),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_CREATE_SPEC_FROM_ISSUE)
 
-    def test_ready_to_spec_label_without_oz_agent_assignee_routes_to_announce(self) -> None:
-        # Adding ``ready-to-spec`` without an ``oz-agent`` assignee
+    def test_ready_to_spec_label_without_cognix_agent_assignee_routes_to_announce(self) -> None:
+        # Adding ``ready-to-spec`` without an ``cognix-agent`` assignee
         # means the maintainer is opening the issue up for community
         # contribution rather than enlisting the bot. The webhook
         # routes that case to the announce-ready-issue sync handler
@@ -362,17 +362,17 @@ class IssuesEventTest(unittest.TestCase):
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_ANNOUNCE_READY_ISSUE)
-        self.assertIn("oz-agent", decision.reason)
+        self.assertIn("cognix-agent", decision.reason)
         self.assertEqual(
             (decision.extra or {}).get("label"), "ready-to-spec"
         )
 
-    def test_ready_to_implement_label_without_oz_agent_assignee_routes_to_announce(
+    def test_ready_to_implement_label_without_cognix_agent_assignee_routes_to_announce(
         self,
     ) -> None:
         # Same routing as ``ready-to-spec``: the announce handler
         # fires whenever a lifecycle label lands without an
-        # ``oz-agent`` assignee, regardless of which one.
+        # ``cognix-agent`` assignee, regardless of which one.
         decision = route_event(
             "issues",
             {
@@ -396,7 +396,7 @@ class IssuesEventTest(unittest.TestCase):
                 "action": "labeled",
                 "label": {"name": "good-first-issue"},
                 "issue": _issue(
-                    labels=["good-first-issue"], assignees=[OZ_AGENT_LOGIN]
+                    labels=["good-first-issue"], assignees=[COGNIX_AGENT_LOGIN]
                 ),
             },
         )
@@ -410,7 +410,7 @@ class IssuesEventTest(unittest.TestCase):
                 "action": "labeled",
                 "label": {"name": AUTO_IMPLEMENT_LABEL},
                 "issue": _issue(
-                    labels=[AUTO_IMPLEMENT_LABEL], assignees=[OZ_AGENT_LOGIN]
+                    labels=[AUTO_IMPLEMENT_LABEL], assignees=[COGNIX_AGENT_LOGIN]
                 ),
             },
         )
@@ -427,7 +427,7 @@ class IssuesEventTest(unittest.TestCase):
             {
                 "action": "edited",
                 "issue": _issue(
-                    labels=["ready-to-implement"], assignees=[OZ_AGENT_LOGIN]
+                    labels=["ready-to-implement"], assignees=[COGNIX_AGENT_LOGIN]
                 ),
             },
         )
@@ -442,76 +442,76 @@ class IssueCommentEventTest(unittest.TestCase):
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}, labels=["triaged"]),
-                "comment": _comment(body="@oz-agent help", login="dependabot[bot]", user_type="Bot"),
+                "comment": _comment(body="@cognix-agent help", login="dependabot[bot]", user_type="Bot"),
             },
         )
         self.assertIsNone(decision.workflow)
         self.assertIn("automation", decision.reason)
 
-    def test_warp_agent_review_command_on_pr_routes_to_review(self) -> None:
+    def test_cognix_agent_review_command_on_pr_routes_to_review(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="/warp-agent-review please"),
+                "comment": _comment(body="/cognix-agent-review please"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
 
-    def test_legacy_oz_review_command_on_pr_still_routes_to_review(self) -> None:
-        # ``/oz-review`` is an undocumented backwards-compatible alias:
+    def test_legacy_cognix_review_command_on_pr_still_routes_to_review(self) -> None:
+        # ``/cognix-review`` is an undocumented backwards-compatible alias:
         # in-flight PRs and already-published docs still reference it.
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="/oz-review please"),
+                "comment": _comment(body="/cognix-review please"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
 
-    def test_oz_agent_review_alias_on_pr_routes_to_review(self) -> None:
+    def test_cognix_agent_review_alias_on_pr_routes_to_review(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="please @oz-agent /review"),
+                "comment": _comment(body="please @cognix-agent /review"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
 
-    def test_warp_agent_review_prefix_without_word_boundary_is_dropped(self) -> None:
+    def test_cognix_agent_review_prefix_without_word_boundary_is_dropped(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="/warp-agent-reviewed this already"),
+                "comment": _comment(body="/cognix-agent-reviewed this already"),
             },
         )
         self.assertIsNone(decision.workflow)
 
-    def test_oz_review_prefix_without_word_boundary_is_dropped(self) -> None:
+    def test_cognix_review_prefix_without_word_boundary_is_dropped(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="/oz-reviewed this already"),
+                "comment": _comment(body="/cognix-reviewed this already"),
             },
         )
         self.assertIsNone(decision.workflow)
 
-    def test_oz_verify_command_takes_precedence_over_review(self) -> None:
+    def test_cognix_verify_command_takes_precedence_over_review(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="/oz-verify and also /warp-agent-review"),
+                "comment": _comment(body="/cognix-verify and also /cognix-agent-review"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_VERIFY_PR_COMMENT)
@@ -522,7 +522,7 @@ class IssueCommentEventTest(unittest.TestCase):
             {
                 "action": "created",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="hey @oz-agent can you take another look"),
+                "comment": _comment(body="hey @cognix-agent can you take another look"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_RESPOND_TO_PR_COMMENT)
@@ -538,7 +538,7 @@ class IssueCommentEventTest(unittest.TestCase):
         )
         self.assertIsNone(decision.workflow)
 
-    def test_oz_agent_mention_on_triaged_plain_issue_routes_to_triage(self) -> None:
+    def test_cognix_agent_mention_on_triaged_plain_issue_routes_to_triage(self) -> None:
         # Mentioning the bot on a triaged issue should re-trigger triage
         # so any new context in the conversation is incorporated; this
         # closes the lifecycle gap where triaged issues with new
@@ -548,37 +548,37 @@ class IssueCommentEventTest(unittest.TestCase):
             {
                 "action": "created",
                 "issue": _issue(labels=["triaged"]),
-                "comment": _comment(body="@oz-agent thoughts?"),
+                "comment": _comment(body="@cognix-agent thoughts?"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_TRIAGE_NEW_ISSUES)
 
-    def test_oz_agent_mention_on_ready_to_implement_issue_routes_to_create_implementation(self) -> None:
+    def test_cognix_agent_mention_on_ready_to_implement_issue_routes_to_create_implementation(self) -> None:
         # ``ready-to-implement`` issues already cleared triage; a
-        # ``@oz-agent`` mention there should kick off the
+        # ``@cognix-agent`` mention there should kick off the
         # implementation workflow rather than another triage.
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(labels=["triaged", "ready-to-implement"]),
-                "comment": _comment(body="@oz-agent please re-evaluate"),
+                "comment": _comment(body="@cognix-agent please re-evaluate"),
             },
         )
         self.assertEqual(
             decision.workflow, WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE
         )
 
-    def test_oz_agent_mention_on_ready_to_spec_issue_routes_to_create_spec(self) -> None:
+    def test_cognix_agent_mention_on_ready_to_spec_issue_routes_to_create_spec(self) -> None:
         # ``ready-to-spec`` issues already cleared triage; a
-        # ``@oz-agent`` mention there should kick off the spec
+        # ``@cognix-agent`` mention there should kick off the spec
         # workflow.
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(labels=["triaged", "ready-to-spec"]),
-                "comment": _comment(body="@oz-agent please draft the spec"),
+                "comment": _comment(body="@cognix-agent please draft the spec"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_CREATE_SPEC_FROM_ISSUE)
@@ -596,20 +596,20 @@ class IssueCommentEventTest(unittest.TestCase):
                 "issue": _issue(
                     labels=["triaged", "ready-to-spec", "ready-to-implement"]
                 ),
-                "comment": _comment(body="@oz-agent go"),
+                "comment": _comment(body="@cognix-agent go"),
             },
         )
         self.assertEqual(
             decision.workflow, WORKFLOW_CREATE_IMPLEMENTATION_FROM_ISSUE
         )
 
-    def test_oz_agent_mention_on_non_triaged_plain_issue_routes_to_triage(self) -> None:
+    def test_cognix_agent_mention_on_non_triaged_plain_issue_routes_to_triage(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "created",
                 "issue": _issue(labels=[]),
-                "comment": _comment(body="@oz-agent please look"),
+                "comment": _comment(body="@cognix-agent please look"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_TRIAGE_NEW_ISSUES)
@@ -653,7 +653,7 @@ class IssueCommentEventTest(unittest.TestCase):
         )
         self.assertIsNone(decision.workflow)
 
-    def test_edited_plain_issue_comment_with_oz_agent_mention_is_dropped(self) -> None:
+    def test_edited_plain_issue_comment_with_cognix_agent_mention_is_dropped(self) -> None:
         # Edited comments can arrive while a run triggered by the
         # previous comment body is still in flight. Do not dispatch a
         # second workflow for the same comment edit.
@@ -662,19 +662,19 @@ class IssueCommentEventTest(unittest.TestCase):
             {
                 "action": "edited",
                 "issue": _issue(labels=["triaged"]),
-                "comment": _comment(body="@oz-agent updated context"),
+                "comment": _comment(body="@cognix-agent updated context"),
             },
         )
         self.assertIsNone(decision.workflow)
         self.assertIn("not handled", decision.reason)
 
-    def test_edited_pr_issue_comment_with_oz_agent_mention_is_dropped(self) -> None:
+    def test_edited_pr_issue_comment_with_cognix_agent_mention_is_dropped(self) -> None:
         decision = route_event(
             "issue_comment",
             {
                 "action": "edited",
                 "issue": _issue(pull_request={"url": "..."}),
-                "comment": _comment(body="@oz-agent updated PR context"),
+                "comment": _comment(body="@cognix-agent updated PR context"),
             },
         )
         self.assertIsNone(decision.workflow)
@@ -723,13 +723,13 @@ class PullRequestEventTest(unittest.TestCase):
         )
         self.assertIsNone(decision.workflow)
 
-    def test_review_requested_from_oz_routes_to_review(self) -> None:
+    def test_review_requested_from_cognix_routes_to_review(self) -> None:
         decision = route_event(
             "pull_request",
             {
                 "action": "review_requested",
                 "pull_request": {"state": "open"},
-                "requested_reviewer": {"login": OZ_AGENT_LOGIN},
+                "requested_reviewer": {"login": COGNIX_AGENT_LOGIN},
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
@@ -745,13 +745,13 @@ class PullRequestEventTest(unittest.TestCase):
         )
         self.assertIsNone(decision.workflow)
 
-    def test_oz_review_label_routes_to_review(self) -> None:
+    def test_cognix_review_label_routes_to_review(self) -> None:
         decision = route_event(
             "pull_request",
             {
                 "action": "labeled",
                 "pull_request": {"state": "open"},
-                "label": {"name": "oz-review"},
+                "label": {"name": "cognix-review"},
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
@@ -857,15 +857,15 @@ class PullRequestEventTest(unittest.TestCase):
         )
         self.assertEqual(decision.workflow, WORKFLOW_CANCEL_REVIEW_RUNS)
 
-    # GitHub user ID for warp-dev-github-integration[bot]
+    # GitHub user ID for cognix-dev-github-integration[bot]
     _SKIP_BOT_USER_ID = 240773466
 
-    def test_opened_pr_from_skip_bot_in_warp_server_is_dropped(self) -> None:
+    def test_opened_pr_from_skip_bot_in_cognix_server_is_dropped(self) -> None:
         decision = route_event(
             "pull_request",
             {
                 "action": "opened",
-                "repository": {"full_name": "warpdotdev/warp-server"},
+                "repository": {"full_name": "nrelab/cognix-server"},
                 "pull_request": {
                     "state": "open",
                     "draft": False,
@@ -876,12 +876,12 @@ class PullRequestEventTest(unittest.TestCase):
         self.assertIsNone(decision.workflow)
         self.assertIn("skipped bot", decision.reason)
 
-    def test_opened_pr_from_skip_bot_in_warp_is_dropped(self) -> None:
+    def test_opened_pr_from_skip_bot_in_cognix_is_dropped(self) -> None:
         decision = route_event(
             "pull_request",
             {
                 "action": "opened",
-                "repository": {"full_name": "warpdotdev/warp"},
+                "repository": {"full_name": "nrelab/cognix"},
                 "pull_request": {
                     "state": "open",
                     "draft": False,
@@ -891,12 +891,12 @@ class PullRequestEventTest(unittest.TestCase):
         )
         self.assertIsNone(decision.workflow)
 
-    def test_ready_for_review_pr_from_skip_bot_in_warp_server_is_dropped(self) -> None:
+    def test_ready_for_review_pr_from_skip_bot_in_cognix_server_is_dropped(self) -> None:
         decision = route_event(
             "pull_request",
             {
                 "action": "ready_for_review",
-                "repository": {"full_name": "warpdotdev/warp-server"},
+                "repository": {"full_name": "nrelab/cognix-server"},
                 "pull_request": {
                     "state": "open",
                     "user": {"id": self._SKIP_BOT_USER_ID, "type": "Bot"},
@@ -906,12 +906,12 @@ class PullRequestEventTest(unittest.TestCase):
         self.assertIsNone(decision.workflow)
 
     def test_opened_pr_from_skip_bot_in_other_repo_still_routes_to_review(self) -> None:
-        # The skip is scoped to warpdotdev/warp and warpdotdev/warp-server only.
+        # The skip is scoped to nrelab/cognix and nrelab/cognix-server only.
         decision = route_event(
             "pull_request",
             {
                 "action": "opened",
-                "repository": {"full_name": "warpdotdev/some-other-repo"},
+                "repository": {"full_name": "nrelab/some-other-repo"},
                 "pull_request": {
                     "state": "open",
                     "draft": False,
@@ -927,7 +927,7 @@ class PullRequestEventTest(unittest.TestCase):
             "pull_request",
             {
                 "action": "opened",
-                "repository": {"full_name": "WarpDotDev/Warp-Server"},
+                "repository": {"full_name": "nrelab/Cognix-Server"},
                 "pull_request": {
                     "state": "open",
                     "draft": False,
@@ -939,32 +939,32 @@ class PullRequestEventTest(unittest.TestCase):
 
 
 class PullRequestReviewCommentTest(unittest.TestCase):
-    def test_warp_agent_review_command_routes_to_review(self) -> None:
+    def test_cognix_agent_review_command_routes_to_review(self) -> None:
         decision = route_event(
             "pull_request_review_comment",
             {
                 "action": "created",
-                "comment": _comment(body="/warp-agent-review"),
+                "comment": _comment(body="/cognix-agent-review"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
 
-    def test_legacy_oz_review_command_on_review_comment_still_routes_to_review(self) -> None:
+    def test_legacy_cognix_review_command_on_review_comment_still_routes_to_review(self) -> None:
         decision = route_event(
             "pull_request_review_comment",
             {
                 "action": "created",
-                "comment": _comment(body="/oz-review"),
+                "comment": _comment(body="/cognix-review"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
 
-    def test_oz_agent_review_alias_on_review_comment_routes_to_review(self) -> None:
+    def test_cognix_agent_review_alias_on_review_comment_routes_to_review(self) -> None:
         decision = route_event(
             "pull_request_review_comment",
             {
                 "action": "created",
-                "comment": _comment(body="please @oz-agent /review"),
+                "comment": _comment(body="please @cognix-agent /review"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_REVIEW_PR)
@@ -974,7 +974,7 @@ class PullRequestReviewCommentTest(unittest.TestCase):
             "pull_request_review_comment",
             {
                 "action": "created",
-                "comment": _comment(body="@oz-agent address this"),
+                "comment": _comment(body="@cognix-agent address this"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_RESPOND_TO_PR_COMMENT)
@@ -994,7 +994,7 @@ class PullRequestReviewCommentTest(unittest.TestCase):
             "pull_request_review_comment",
             {
                 "action": "created",
-                "comment": _comment(body="@oz-agent", login="oz-agent[bot]", user_type="Bot"),
+                "comment": _comment(body="@cognix-agent", login="cognix-agent[bot]", user_type="Bot"),
             },
         )
         self.assertIsNone(decision.workflow)
@@ -1006,7 +1006,7 @@ class PullRequestReviewTest(unittest.TestCase):
             "pull_request_review",
             {
                 "action": "submitted",
-                "review": _comment(body="@oz-agent please update this"),
+                "review": _comment(body="@cognix-agent please update this"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_RESPOND_TO_PR_COMMENT)
@@ -1016,7 +1016,7 @@ class PullRequestReviewTest(unittest.TestCase):
             "pull_request_review",
             {
                 "action": "edited",
-                "review": _comment(body="Follow-up for @oz-agent"),
+                "review": _comment(body="Follow-up for @cognix-agent"),
             },
         )
         self.assertEqual(decision.workflow, WORKFLOW_RESPOND_TO_PR_COMMENT)
@@ -1037,7 +1037,7 @@ class PullRequestReviewTest(unittest.TestCase):
             {
                 "action": "submitted",
                 "review": _comment(
-                    body="@oz-agent", login="oz-agent[bot]", user_type="Bot"
+                    body="@cognix-agent", login="cognix-agent[bot]", user_type="Bot"
                 ),
             },
         )
@@ -1048,7 +1048,7 @@ class PullRequestReviewTest(unittest.TestCase):
             "pull_request_review",
             {
                 "action": "dismissed",
-                "review": _comment(body="@oz-agent"),
+                "review": _comment(body="@cognix-agent"),
             },
         )
         self.assertIsNone(decision.workflow)

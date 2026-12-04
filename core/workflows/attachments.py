@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable, Mapping
 
-from oz.attachments import SdkAttachment as Attachment
+from cognix.attachments import SdkAttachment as Attachment
 
 
 def payload_without_fields(

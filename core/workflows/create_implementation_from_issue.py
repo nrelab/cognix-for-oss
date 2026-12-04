@@ -1,7 +1,7 @@
 """Cloud-mode helpers for the ``create-implementation-from-issue`` workflow.
 
 The Vercel webhook handler calls :func:`gather_create_implementation_context`
-synchronously when an ``@oz-agent`` mention lands on a
+synchronously when an ``@cognix-agent`` mention lands on a
 ``ready-to-implement`` issue, dispatches the cloud agent with
 :func:`build_create_implementation_prompt_for_dispatch`, and stashes
 the resulting :class:`CreateImplementationContext` on
@@ -23,8 +23,8 @@ from typing import Any, Mapping, TypedDict
 
 from github.Repository import Repository
 
-from oz.artifacts import try_load_pr_metadata_artifact
-from oz.helpers import (
+from cognix.artifacts import try_load_pr_metadata_artifact
+from cognix.helpers import (
     branch_updated_since,
     build_next_steps_section,
     coauthor_prompt_lines,
@@ -36,8 +36,8 @@ from oz.helpers import (
     resolve_spec_context_for_issue_via_api,
     WorkflowProgressComment,
 )
-from oz.oz_client import skill_display_name, skill_file_path, skill_spec
-from oz.attachments import text_attachment
+from cognix.cognix_client import skill_display_name, skill_file_path, skill_spec
+from cognix.attachments import text_attachment
 from .attachments import (
     Attachment,
     payload_without_fields,
@@ -58,7 +58,7 @@ _CREATE_IMPLEMENTATION_ATTACHMENT_PAYLOAD_FIELDS = {
 
 
 def _default_implementation_branch_name(issue_number: int) -> str:
-    return f"oz-agent/implement-issue-{issue_number}"
+    return f"cognix-agent/implement-issue-{issue_number}"
 
 
 def build_create_implementation_prompt(
@@ -111,7 +111,7 @@ def build_create_implementation_prompt(
 
         Cloud Workflow Requirements:
         - Use the shared implementation skills `{implement_specs_skill_name}` and `{spec_driven_implementation_skill_name}` as the base workflow for this run.
-        - Read the Oz wrapper skill `{implement_issue_skill_path}` and apply its instructions for `spec_context.md`, the trusted GitHub context fetch script, `implementation_summary.md`, and `pr_description.md`.
+        - Read the Cognix wrapper skill `{implement_issue_skill_path}` and apply its instructions for `spec_context.md`, the trusted GitHub context fetch script, `implementation_summary.md`, and `pr_description.md`.
         - You are running in a cloud environment, so the caller cannot read your local diff.
         - Work on branch `{target_branch}`.
         - If that branch already exists, fetch it and continue from it. Otherwise create it from `{default_branch}`.
@@ -121,7 +121,7 @@ def build_create_implementation_prompt(
           - `branch_name`: the branch you pushed to. You may customize it by appending a short descriptive slug to the default (e.g. `{target_branch}-add-retry-logic`), but it must start with `{target_branch}`.
           - `pr_title`: a conventional-commit-style PR title derived from the actual changes (e.g. `feat: add retry logic for transient API failures`).
           - `pr_summary`: the full markdown PR body. The first line must be `Closes #{issue_number}` so GitHub auto-closes the issue when the PR merges.
-        - After writing `pr-metadata.json`, upload it as an Oz run artifact via `oz artifact upload pr-metadata.json` (or `oz-preview artifact upload pr-metadata.json` if the `oz` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
+        - After writing `pr-metadata.json`, upload it as an Cognix run artifact via `cognix artifact upload pr-metadata.json` (or `cognix-preview artifact upload pr-metadata.json` if the `cognix` CLI is not available). Either CLI is acceptable — use whichever one is installed in the environment. The subcommand is `artifact` (singular) on both CLIs; do not use `artifacts`.
         - If you produce changes, commit them to the branch specified in your `pr-metadata.json` `branch_name` field and push that branch to origin.
         - After pushing, stop. Do not open or update the pull request yourself, and do not invoke `gh pr create`, `gh pr edit`, or equivalent commands.
         - The outer workflow owns any pull-request creation or pull-request title/body refresh after your branch push and `pr-metadata.json` file handoff.
@@ -226,9 +226,9 @@ def gather_create_implementation_context(
     current_assignees = {
         get_login(assignee) for assignee in (issue_data.assignees or [])
     }
-    if "oz-agent" not in current_assignees:
+    if "cognix-agent" not in current_assignees:
         try:
-            issue_data.add_to_assignees("oz-agent")
+            issue_data.add_to_assignees("cognix-agent")
         except Exception:
             pass
 

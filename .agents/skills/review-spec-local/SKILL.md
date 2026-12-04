@@ -1,10 +1,10 @@
 ---
 name: review-spec-local
 specializes: review-spec
-description: Repo-specific spec-review guidance for oz-for-oss. Only the categories declared overridable by the core review-spec skill may be specialized here.
+description: Repo-specific spec-review guidance for cognix-for-oss. Only the categories declared overridable by the core review-spec skill may be specialized here.
 ---
 
-# Repo-specific spec-review guidance for `oz-for-oss`
+# Repo-specific spec-review guidance for `cognix-for-oss`
 
 This file is a companion to the core `review-spec` skill. It does not
 redefine the review output schema, severity labels, safety rules, or

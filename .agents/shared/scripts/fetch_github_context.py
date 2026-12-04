@@ -1,6 +1,6 @@
-"""Fetch GitHub issue/PR context on demand for Oz implementation agents.
+"""Fetch GitHub issue/PR context on demand for Cognix implementation agents.
 
-This script is the supported way for an Oz implementation agent to retrieve
+This script is the supported way for an Cognix implementation agent to retrieve
 the body, comments, diff, and review threads of the issue or pull request it
 is working on. Workflows that hand work off to an implementation agent no
 longer inline that content in the prompt; the agent invokes this script
@@ -112,7 +112,7 @@ def _gh_request(
     req.add_header("Authorization", f"Bearer {token}")
     req.add_header("Accept", accept)
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
-    req.add_header("User-Agent", "oz-fetch-github-context")
+    req.add_header("User-Agent", "cognix-fetch-github-context")
     try:
         with urllib.request.urlopen(req) as response:  # noqa: S310
             return response.status, response.read(), dict(response.headers)
